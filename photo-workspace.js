@@ -15,6 +15,7 @@
   const defaults = { styleId: '', strength: 100, contrast: 0, exposure: 0, warmth: 0, split: 50, compare: false,
     ...Object.fromEntries(extraKeys.map(key => [key, 0])) };
   const controls = ['strength', ...Object.values(panels).flat(), 'split'];
+  const parameterResets = Array.from(document.querySelectorAll('[data-reset-param]'));
   const extraFor = settings => Object.fromEntries(extraKeys.map(key => [key, settings[key] / 100]));
   const groups = new Map();
   const styles = new Map();
@@ -257,6 +258,14 @@
     $('compareToggle').setAttribute('aria-pressed', String(settings.compare));
     $('splitControl').hidden = !settings.compare;
     $('splitLabels').hidden = !settings.compare;
+    syncParameterResets();
+  }
+
+  function syncParameterResets() {
+    for (const button of parameterResets) {
+      const key = button.dataset.resetParam;
+      button.setAttribute('aria-disabled', String(!current || opening || importing || exporting || settings[key] === defaults[key]));
+    }
   }
 
   function syncDisabled() {
@@ -273,6 +282,7 @@
     for (const key of controls) $(key).disabled = !current || opening || exporting;
     $('compareToggle').disabled = $('editBack').disabled = !current || opening || exporting;
     $('resetAdjustments').disabled = !current || opening || exporting;
+    syncParameterResets();
   }
 
   function render() {
@@ -556,6 +566,15 @@
       showEditPanel(editTabs[next], true);
     });
   }
+  for (const button of parameterResets) button.addEventListener('click', () => {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    const key = button.dataset.resetParam;
+    settings[key] = defaults[key];
+    clearDownload();
+    renderControls();
+    render();
+    flushSettings();
+  });
   for (const button of document.querySelectorAll('[data-reset-group]')) button.addEventListener('click', () => {
     if (!current || opening || exporting) return;
     for (const key of panels[button.dataset.resetGroup]) settings[key] = defaults[key];
