@@ -16,7 +16,7 @@
     <script src="lut_engine.js"></script>
     <script src="presets_data.js"></script>
     <script src="catalog-zh.js"></script>
-    <script src="i18n.js"></script>
+    <script src="i18n.js?v=png-export-1"></script>
     <style>
         :root {
             color-scheme: dark;
@@ -3058,6 +3058,26 @@
             transform: translateY(-1px);
         }
 
+        .modal-export-png {
+            width: 100%;
+            min-height: 44px;
+        }
+
+        .modal-export-png:disabled {
+            opacity: 0.55;
+            cursor: default;
+        }
+
+        .modal-export-feedback {
+            font-size: 12px;
+            color: var(--text-main);
+            overflow-wrap: anywhere;
+        }
+
+        .modal-export-feedback:empty {
+            display: none;
+        }
+
         .btn-download-modal.is-lut {
             background: #0284c7;
             color: #fff;
@@ -3859,6 +3879,10 @@
                     </div>
 
                     <div class="meta-actions-box">
+                        <button id="modalExportPngBtn" class="modal-nav-btn modal-export-png" type="button" disabled aria-describedby="modalExportPngStatus">
+                            <span data-i18n="modal.export_png">导出调色照片（PNG）</span>
+                        </button>
+                        <p id="modalExportPngStatus" class="modal-export-feedback" role="status"></p>
                         <a id="modalDownloadBtn" href="#" download class="btn-download-modal">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                             <span data-i18n="modal.download_btn">下载相机文件</span>
@@ -5564,6 +5588,90 @@
             }
         }
 
+        let modalLutRequest = 0;
+        let modalLutReady = false;
+        let modalPngBusy = false;
+
+        function setModalExportStatus(key = '') {
+            document.getElementById('modalExportPngStatus').textContent = key ? window.I18N.t('modal.' + key) : '';
+            document.getElementById('modalExportPngBtn').disabled = !modalLutReady || modalPngBusy;
+        }
+
+        async function prepareModalLut(path) {
+            const ticket = ++modalLutRequest;
+            const engine = modalLutEngine;
+            modalLutReady = false;
+            setModalExportStatus('export_loading');
+            if (!engine?.isSupported || !engine.program) {
+                setModalExportStatus('export_unavailable');
+                return;
+            }
+
+            // A slow old request must not replace the currently selected style.
+            const texture = await engine.getLutTexture(path);
+            if (ticket !== modalLutRequest || !modal.open) return;
+            engine.currentLutTexture = texture;
+            engine.currentLutPath = path;
+            engine.render();
+            modalLutReady = !!texture && texture !== engine.identityLutTexture;
+            setModalExportStatus(modalLutReady ? '' : 'export_lut_error');
+        }
+
+        async function exportModalPng() {
+            if (!modalLutReady || modalPngBusy || !modal.open) return;
+            const engine = modalLutEngine;
+            const { canvas, gl, currentImage } = engine;
+            const style = filteredPresets[currentModalIndex];
+            if (!style || !currentImage || gl.isContextLost() ||
+                gl.drawingBufferWidth !== canvas.width || gl.drawingBufferHeight !== canvas.height ||
+                Math.max(canvas.width, canvas.height) > gl.getParameter(gl.MAX_TEXTURE_SIZE)) {
+                setModalExportStatus('export_unavailable');
+                return;
+            }
+            const ticket = modalLutRequest;
+            const safePart = value => value.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim().slice(0, 70);
+            const source = safePart((activeImageName || 'photo').replace(/\.[a-z0-9]+$/i, '')) || 'photo';
+            const name = safePart(style.name) || 'picture-style';
+            const filename = source + ' - ' + name + ' - ' + Math.round(engine.intensity * 100) + 'pct.png';
+
+            modalPngBusy = true;
+            setModalExportStatus('export_encoding');
+            let status = 'export_error';
+            try {
+                // The browser snapshots the bitmap in toBlob(), before the A/B view is restored.
+                const image = await new Promise((resolve, reject) => {
+                    try {
+                        engine.render({ splitEnabled: false });
+                        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed')), 'image/png');
+                    } finally {
+                        engine.render();
+                    }
+                });
+                const url = URL.createObjectURL(image);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                link.hidden = true;
+                document.body.appendChild(link);
+                try {
+                    link.click();
+                } finally {
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                }
+                status = 'export_started';
+            } catch (error) {
+                console.warn('[PNG export]', error);
+            } finally {
+                modalPngBusy = false;
+                if (ticket === modalLutRequest && modal.open) {
+                    setModalExportStatus(status);
+                } else {
+                    document.getElementById('modalExportPngBtn').disabled = !modalLutReady;
+                }
+            }
+        }
+
         function openModal(index) {
             if (index < 0 || index >= filteredPresets.length) return;
             currentModalIndex = index;
@@ -5620,7 +5728,6 @@
             if (modalLutEngine && activeImageSource) {
                 modalLutEngine.setImage(activeImageSource);
                 modalLutEngine.setIntensity(globalIntensity);
-                modalLutEngine.loadLut(p.lut);
             }
 
             if (!modal.open) {
@@ -5631,6 +5738,7 @@
                 }
             }
 
+            prepareModalLut(p.lut);
             requestAnimationFrame(() => {
                 syncModalSplit(modalSplitPos, false);
             });
@@ -6285,6 +6393,7 @@
         }
 
         function setupModalControls() {
+            document.getElementById('modalExportPngBtn').addEventListener('click', exportModalPng);
             document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
             
             // Native cancel & Light-dismiss fallback
