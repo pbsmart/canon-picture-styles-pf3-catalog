@@ -12,5 +12,6 @@ if errorlevel 1 (
 
 echo 打开浏览器，访问 http://localhost:8080/
 echo 在此窗口按 Ctrl+C 停止本地服务。
+start "" "http://localhost:8080/"
 python -m http.server 8080
 if errorlevel 1 pause
