@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="dark">
     <title>佳能照片风格：互动目录与快速筛选</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -3300,6 +3300,52 @@
         ::-webkit-scrollbar-track { background: var(--bg-body); }
         ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--border-highlight); }
+
+        /* Keep the compact controls reachable without hover on mobile. */
+        @media (hover: none), (pointer: coarse) {
+            .preset-card .card-overlay-actions { opacity: 1; transform: none; pointer-events: auto; gap: 4px; }
+            .card-overlay-actions .btn-download-quick, .card-overlay-actions .btn-quick-peek {
+                min-height: 44px; padding-inline: 6px; white-space: nowrap;
+            }
+        }
+        @media (max-width: 580px) {
+            header.top-header {
+                padding-top: max(6px, env(safe-area-inset-top));
+                padding-left: max(8px, env(safe-area-inset-left));
+                padding-right: max(8px, env(safe-area-inset-right));
+            }
+            .header-left, .header-center, .grid-deck, .triage-deck { min-width: 0; max-width: 100%; }
+            .top-header :is(button, select), .photo-thumb-card, .photo-thumb-upload { min-height: 44px; }
+            .header-center input, .top-header select { font-size: 16px; }
+            .photo-picker-menu {
+                position: fixed;
+                inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+                width: auto; min-width: 0; max-width: none;
+                max-height: min(65dvh, 430px); overflow-y: auto;
+                margin: 0;
+            }
+            .photo-thumbs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            dialog.modal-dialog {
+                width: 100%; height: 100dvh; max-height: none;
+                padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+                         max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+            }
+            .modal-window { height: 100%; max-height: 100%; }
+            .modal-body { flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+            .modal-viewport-area { flex: 0 0 clamp(190px, 41dvh, 360px); touch-action: pan-y; }
+            .modal-sidebar {
+                width: 100%; overflow: visible; border-left: 0;
+                border-top: 1px solid var(--border-color);
+            }
+            .modal-title-wrap { min-width: 0; flex-wrap: wrap; }
+            .modal-title { overflow-wrap: anywhere; }
+            .modal-close-btn, .modal-nav-btn, .btn-download-modal, .modal-sidebar .intensity-slider {
+                min-height: 44px;
+            }
+            .modal-close-btn { min-width: 44px; flex-shrink: 0; }
+            .split-curtain-bar::after { content: ''; position: absolute; inset: 0 -21px; }
+            .modal-help-dialog { max-width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+        }
     </style>
 </head>
 <body>
@@ -5620,6 +5666,16 @@
             const pickerMenu = document.getElementById('photoPickerMenu');
             const pickerTrigger = document.getElementById('photoPickerTrigger');
             if (!pickerMenu || !pickerTrigger) return;
+            if (window.matchMedia('(max-width: 580px)').matches) {
+                const triggerRect = pickerTrigger.getBoundingClientRect();
+                const remainingHeight = window.innerHeight - triggerRect.bottom - 16;
+                pickerMenu.style.top = remainingHeight > 180 ? (triggerRect.bottom + 8) + 'px' : 'max(8px, env(safe-area-inset-top))';
+                pickerMenu.style.left = '';
+                pickerMenu.style.maxHeight = remainingHeight > 180 ? 'min(65dvh, ' + remainingHeight + 'px)' : '65dvh';
+                return;
+            }
+            pickerMenu.style.maxHeight = '';
+
             if (!window.CSS?.supports?.('position-anchor', '--a')) {
                 const rect = pickerTrigger.getBoundingClientRect();
                 pickerMenu.style.position = 'fixed';
@@ -6280,6 +6336,7 @@
             }, { passive: true });
             window.addEventListener('touchmove', onMove, { passive: true });
             window.addEventListener('touchend', () => { isModalSplitDragging = false; });
+            window.addEventListener('touchcancel', () => { isModalSplitDragging = false; });
 
             window.addEventListener('resize', () => {
                 if (modal && modal.open) {
