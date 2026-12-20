@@ -133,6 +133,7 @@
       const key = button.dataset.proTool;
       button.setAttribute('aria-pressed', String(key === proTool));
       toolPanes[key].hidden = key !== proTool;
+      if (key === proTool) $('activeToolTitle').textContent = key === 'basic' ? '基础调整' : button.textContent.trim();
     }
     maskTools?.setActive(active && proTool === 'masks' && !beforeOnly);
     frameTools?.setActive(active && proTool === 'frame');
@@ -288,6 +289,12 @@
     if (!source || exporting || mode !== 'edit') return;
     if (inspect) syncPreviewSource();
     queueProViews();
+  });
+
+  $('showExport').addEventListener('click', () => {
+    const panel = $('exportPanel');
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'nearest' });
   });
 
   function showMode(next, fromGrid = false) {

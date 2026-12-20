@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#131313">
+  <meta name="theme-color" content="#141518">
   <meta name="description" content="为佳能 EOS 照片调色。照片与编辑记录仅保存在此浏览器。">
   <title>EOS 照片调色台</title>
   <link rel="icon" href="data:,">
@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="photo-workflow.css?v=1">
   <link rel="stylesheet" href="photo-cube.css?v=1">
   <link rel="stylesheet" href="photo-optics.css?v=1">
+  <link rel="stylesheet" href="studio-layout.css?v=3">
   <script defer src="pro-tonal.js?v=1"></script>
   <script defer src="pro-masks.js?v=2"></script>
   <script defer src="pro-framing.js?v=1"></script>
@@ -30,34 +31,34 @@
   <script defer src="catalog-zh.js"></script>
   <script defer src="photo-library.js?v=1"></script>
   <script defer src="style-grid.js?v=preview-2"></script>
-  <script defer src="studio-controls.js?v=1"></script>
-  <script defer src="photo-workspace.js?v=studio-2"></script>
+  <script defer src="studio-controls.js?v=2"></script>
+  <script defer src="photo-workspace.js?v=studio-3"></script>
 </head>
 <body>
   <header class="mast">
-    <div class="studio-brand"><span class="studio-brand-mark"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 3v4m8-4v4"/><circle cx="12" cy="12" r="3.2"/></svg></span><div><span class="eyebrow">EOS PHOTO STUDIO</span><h1>照片调色台</h1></div></div>
+    <div class="studio-brand"><span class="studio-brand-mark"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 3v4m8-4v4"/><circle cx="12" cy="12" r="3.2"/></svg></span><div><span class="eyebrow">EOS STUDIO</span><h1>照片调色台</h1></div></div>
     <div class="head-actions"><span class="private-tag"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2"/></svg>仅保存在本机</span><button type="button" class="primary" id="importTop"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>导入照片</button></div>
     <input id="importPhotos" type="file" accept=".jpg,.jpeg,.png,.webp,.cr3,.cr2,.crw" multiple hidden>
   </header>
   <main>
     <p class="notice" id="notice" role="status">正在打开本机照片库…</p>
     <section id="emptyState" class="empty" aria-labelledby="emptyTitle">
-      <span class="file-drop-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l5-5 3 3 2-2 6 6"/><circle cx="15.5" cy="8.6" r="1"/></svg></span><p class="eyebrow">START WITH YOUR PHOTO</p>
+      <span class="file-drop-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l5-5 3 3 2-2 6 6"/><circle cx="15.5" cy="8.6" r="1"/></svg></span><p class="eyebrow">本机工作区</p>
       <h2 id="emptyTitle">从自己的照片开始</h2>
       <p>点选或拖入照片。本机照片库会保留原图和调色参数，下次打开可以继续。</p>
       <button type="button" class="primary" id="importEmpty"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>选择照片</button>
       <p class="fine">JPG、PNG、WebP · 佳能 RAW 使用文件内嵌预览</p>
     </section>
     <div id="workspace" hidden>
-      <section class="library-strip" aria-label="本机照片库">
-        <div class="library-head"><div><h2 id="photoName">照片</h2><p class="fine" id="photoDimensions"></p></div><div class="library-meta"><span id="photoCount"></span><button type="button" class="quiet" id="deletePhoto">移除照片</button></div></div>
-        <div id="photoLibrary" class="photo-library" aria-label="已导入照片"></div>
-      </section>
       <nav id="workspaceModes" class="workspace-modes" aria-label="工作区视图">
         <button type="button" id="browseMode" aria-controls="browsePane" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>网格预览</button>
         <button type="button" id="editMode" aria-controls="editorPane" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 3v6m8 0v6m-6 0v6"/></svg>大图精调</button>
         <button type="button" id="quickWorkflow" aria-controls="proWorkflowMount">批量与历史</button>
       </nav>
+      <section class="library-strip" aria-label="本机照片库">
+        <div class="library-head"><div><h2 id="photoName">照片</h2><p class="fine" id="photoDimensions"></p></div><div class="library-meta"><span id="photoCount"></span><button type="button" class="quiet" id="deletePhoto">移除照片</button></div></div>
+        <div id="photoLibrary" class="photo-library" aria-label="已导入照片"></div>
+      </section>
       <section id="browsePane" aria-labelledby="gridTitle">
         <div class="browse-head">
           <div><h2 id="gridTitle">同一张照片，多种风格</h2><p class="fine">网格只用原照套风格；精调参数不会改变缩略图。</p></div>
@@ -73,12 +74,11 @@
       </section>
       <div id="editorPane" class="workspace" hidden>
       <section class="view" aria-label="照片预览">
-        <div class="view-head"><button type="button" id="editBack" class="quiet"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>返回网格</button><button type="button" id="compareToggle" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/></svg>前后对比</button></div>
+        <div class="view-head"><div class="studio-view-bar"><button type="button" id="editBack" class="quiet"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>返回网格</button><button type="button" id="compareToggle" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/></svg>前后对比</button>
         <div class="pro-view-options">
           <button type="button" id="proZoom" aria-pressed="false">100% 看细节</button>
           <button type="button" id="proOriginal" aria-pressed="false">看原图</button>
-          <p id="proDetailHint" class="fine" role="status"></p>
-        </div>
+        </div></div><p id="proDetailHint" class="fine" role="status"></p></div>
         <div class="image-area" id="imageArea">
           <canvas id="previewCanvas" tabindex="-1" aria-label="当前照片的调色预览"></canvas>
           <canvas id="proCropPresentation" aria-hidden="true" hidden></canvas>
@@ -90,22 +90,22 @@
         </div>
         <div class="split-control" id="splitControl" hidden><label for="split">对比分割位置</label><input id="split" type="range" min="0" max="100" value="50"></div>
       </section>
+        <nav class="pro-tools studio-toolrail" aria-label="精调工具">
+          <button type="button" id="proTabBasic" data-pro-tool="basic" aria-controls="proBasic" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M9 3v6m6 0v6m-6 0v6"/></svg><span>基础</span></button>
+          <button type="button" id="proTabFrame" data-pro-tool="frame" aria-controls="proFrameMount" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v14h14M3 7h14v14"/></svg><span>构图</span></button>
+          <button type="button" id="proTabTonal" data-pro-tool="tonal" aria-controls="proToneMount" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M6 17c3 0 5-1 6-5s3-6 7-6"/></svg><span>曲线与 HSL</span></button>
+          <button type="button" id="proTabMasks" data-pro-tool="masks" aria-controls="proMasksMount" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 0v16"/></svg><span>蒙版</span></button>
+          <button type="button" id="proTabPortrait" data-pro-tool="portrait" aria-controls="portraitMount" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM4 20c1-6 15-6 16 0"/></svg><span>人像与修复</span></button>
+          <button type="button" id="proTabOptics" data-pro-tool="optics" aria-controls="proOpticsMount" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM8 15l4-6 4 6z"/></svg><span>镜头与透视</span></button>
+          <button type="button" id="proTabCube" data-pro-tool="cube" aria-controls="proCubeMount" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4m-8 4v10"/></svg><span>自定义 LUT</span></button>
+          <button type="button" id="proTabWorkflow" data-pro-tool="workflow" aria-controls="proWorkflowMount" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 5v6h6m2-4v5l3 2"/></svg><span>历史与批量</span></button>
+        </nav>
       <section class="sidebar" aria-label="风格和导出">
-        <p class="eyebrow">01 / LOOK</p>
-        <h2>照片风格</h2>
+        <div class="studio-inspector-head"><h2 id="activeToolTitle">基础调整</h2><button type="button" class="quiet" id="showExport" aria-controls="exportPanel">导出</button></div>
+        <p class="field-label studio-style-caption">照片风格</p>
         <select id="styleSelect" aria-label="照片风格" hidden tabindex="-1" aria-hidden="true"></select>
         <p id="styleNote" class="fine style-note"></p>
         <a id="cameraStyle" class="text-link" hidden download>下载相机风格文件</a>
-        <nav class="pro-tools" aria-label="精调工具">
-          <button type="button" id="proTabBasic" data-pro-tool="basic" aria-controls="proBasic" aria-pressed="true">基础</button>
-          <button type="button" id="proTabFrame" data-pro-tool="frame" aria-controls="proFrameMount" aria-pressed="false">构图</button>
-          <button type="button" id="proTabTonal" data-pro-tool="tonal" aria-controls="proToneMount" aria-pressed="false">曲线与 HSL</button>
-          <button type="button" id="proTabMasks" data-pro-tool="masks" aria-controls="proMasksMount" aria-pressed="false">蒙版</button>
-          <button type="button" id="proTabPortrait" data-pro-tool="portrait" aria-controls="portraitMount" aria-pressed="false">人像与修复</button>
-          <button type="button" id="proTabOptics" data-pro-tool="optics" aria-controls="proOpticsMount" aria-pressed="false">镜头与透视</button>
-          <button type="button" id="proTabCube" data-pro-tool="cube" aria-controls="proCubeMount" aria-pressed="false">自定义 LUT</button>
-          <button type="button" id="proTabWorkflow" data-pro-tool="workflow" aria-controls="proWorkflowMount" aria-pressed="false">历史与批量</button>
-        </nav>
         <div id="proFrameMount" class="pro-section" hidden></div>
         <div id="proToneMount" class="pro-section" hidden></div>
         <div id="proMasksMount" class="pro-section" hidden></div>
@@ -121,7 +121,6 @@
             </div>
             <input id="strength" type="range" min="0" max="100" step="1" value="100">
           </div>
-          <p class="eyebrow">02 / ADJUST</p>
           <div class="edit-tabs" role="tablist" aria-label="调色工具">
             <button type="button" role="tab" id="tab-light" data-edit-tab="light" aria-controls="panel-light" aria-selected="true" tabindex="0">光线</button>
             <button type="button" role="tab" id="tab-color" data-edit-tab="color" aria-controls="panel-color" aria-selected="false" tabindex="-1">色彩</button>
@@ -228,8 +227,8 @@
           </section>
           <button type="button" id="resetAdjustments">恢复原图设置</button>
         </div>
-        <div class="output">
-          <p class="eyebrow">03 / EXPORT</p>
+        <div class="output" id="exportPanel" tabindex="-1">
+          <h3>导出设置</h3>
           <span class="field-label" id="exportSizeLabel">导出尺寸</span>
           <select id="exportSize" aria-labelledby="exportSizeLabel" aria-label="导出尺寸" hidden tabindex="-1" aria-hidden="true"><option value="2048">分享尺寸 · 长边最多 2048 像素</option><option value="original">按解码尺寸导出</option><option value="custom">自定义长边</option></select>
           <label id="exportLongEdgeRow" class="export-row" hidden>长边上限（像素）<input type="number" id="exportLongEdge" min="320" max="8192" value="2560" inputmode="numeric"></label>

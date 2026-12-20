@@ -144,10 +144,17 @@
 
     function place() {
       const bounds = trigger.getBoundingClientRect();
+      menu.style.removeProperty('--picker-room');
       const height = menu.getBoundingClientRect().height;
       const area = window.visualViewport;
-      const bottom = (area?.offsetTop || 0) + (area?.height || innerHeight);
-      box.classList.toggle('opens-up', bottom - bounds.bottom < height + 12 && bounds.top > bottom - bounds.bottom);
+      const top = area?.offsetTop || 0;
+      const bottom = top + (area?.height || innerHeight);
+      const above = bounds.top - top - 12;
+      const below = bottom - bounds.bottom - 12;
+      const up = below < height && above > below;
+      box.classList.toggle('opens-up', up);
+      const chrome = height - list.getBoundingClientRect().height;
+      menu.style.setProperty('--picker-room', Math.max(72, Math.floor((up ? above : below) - chrome)) + 'px');
     }
 
     function close(refocus) {
@@ -173,6 +180,7 @@
       assist.focus({ preventScroll: true });
     }
 
+    window.visualViewport?.addEventListener('resize', () => { if (opened) place(); });
     trigger.addEventListener('click', () => opened ? close(true) : open());
     trigger.addEventListener('keydown', event => {
       if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
