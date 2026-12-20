@@ -12,6 +12,260 @@
     const STORAGE_KEY = 'canon_locale';
 
     const TRANSLATIONS = {
+        'zh-CN': {
+            "meta": {
+                "page_title": "佳能照片风格：互动目录与快速筛选",
+                "lang_code": "简中",
+                "lang_switch_title": "当前语言：简体中文"
+            },
+            "brand": {
+                "badge": "EOS",
+                "title": "照片风格"
+            },
+            "drag": {
+                "title": "将照片拖放到这里，预览不同风格",
+                "sub": "支持佳能 RAW（.CR3 / .CR2 / .CRW）和 JPG / PNG / WebP"
+            },
+            "header": {
+                "view_grid": "网格",
+                "view_grid_title": "网格视图（快捷键 V）",
+                "view_carousel": "逐张",
+                "view_carousel_title": "逐张筛选（快捷键 V）",
+                "sample_photo_title": "选择示例照片",
+                "sample_photo_header": "示例照片",
+                "upload_btn": "上传",
+                "upload_btn_title": "上传自己的照片（.CR3 / .CR2 / JPG / PNG）",
+                "category_filter_title": "按大类筛选",
+                "all_categories": "全部分类",
+                "search_placeholder": "搜索风格、胶片或作者…",
+                "search_aria": "按名称、胶片或作者搜索照片风格",
+                "clear_search_aria": "清除搜索",
+                "fav_filter_title": "仅显示收藏",
+                "density_group_title": "缩略图尺寸",
+                "density_compact": "紧凑视图（更多缩略图）",
+                "density_normal": "标准视图",
+                "density_large": "大图视图",
+                "original_btn": "原图",
+                "original_btn_title": "按住按钮或空格键查看原图",
+                "status_pill_title": "当前显示数量 / 总数量",
+                "intensity_label": "LUT",
+                "intensity_title": "全局调色强度（0–100%）",
+                "support_btn": "支持作者",
+                "support_btn_title": "支持目录维护或捐助",
+                "collapse_header_title": "隐藏顶栏（快捷键 H）",
+                "restore_header_title": "显示顶栏（快捷键 H）",
+                "restore_header_label": "顶栏"
+            },
+            "carousel": {
+                "after_mode": "调色后",
+                "before_mode": "原图",
+                "mode_toggle_title": "切换原图与调色图（空格或 B）",
+                "mode_11_title": "同时查看 11 张示例（快捷键 G）",
+                "mode_1_title": "查看单张大图（快捷键 G）",
+                "display_mode_title": "逐张视图显示模式（快捷键 G）",
+                "queue_mode_title": "筛选队列模式",
+                "queue_pending": "待筛选",
+                "queue_pending_title": "连续筛选，不含已排除的风格",
+                "queue_all": "全部",
+                "queue_all_title": "浏览完整目录",
+                "folder_filter_title": "按文件夹筛选",
+                "all_folders": "全部文件夹",
+                "discard_btn": "排除",
+                "discard_title": "从队列排除并进入下一项（D 或左方向键）",
+                "skip_btn": "跳过",
+                "skip_title": "暂时跳过，不从队列排除（S 或下方向键）",
+                "keep_btn": "保留",
+                "keep_title": "加入收藏并进入下一项（K、回车或右方向键）",
+                "star_title": "切换收藏（快捷键 M）",
+                "restart_title": "重置队列并恢复已排除项（快捷键 R）",
+                "drawer_title": "打开收藏与已排除列表",
+                "fit_full": "完整照片",
+                "fit_fill": "填满画面",
+                "fit_title": "在完整照片与填满画面之间切换（快捷键 F）",
+                "skipped_badge": "已跳过",
+                "badge_original": "原图",
+                "badge_applied": "已应用风格",
+                "badge_active": "启用中",
+                "end_of_triage": "筛选结束",
+                "entire_catalog": "整个目录"
+            },
+            "hud": {
+                "look_label": "色调特征",
+                "best_for_label": "适用场景",
+                "heritage_label": "胶片原型与沿革",
+                "author_label": "来源与作者",
+                "hide_info": "隐藏信息（?）",
+                "show_info": "显示信息（?）"
+            },
+            "shortcuts": {
+                "space": "原图 / 调色",
+                "keep": "保留",
+                "discard": "排除",
+                "skip": "跳过",
+                "prev": "上一项",
+                "star": "收藏",
+                "scenes": "11 张 / 1 张",
+                "fit": "完整 / 填满",
+                "uibar": "顶栏",
+                "reset": "重置"
+            },
+            "empty": {
+                "title_all": "筛选完成！",
+                "title_folder": "文件夹「{folder}」筛选完成！",
+                "desc": "已浏览当前范围内的全部风格。<br>收藏已保存。",
+                "desc_no_favs": "此列表还没有收藏。<br>按 K 或点击「保留」即可收藏风格。",
+                "btn_reset": "重置队列",
+                "btn_grid": "查看网格"
+            },
+            "drawer": {
+                "tab_favorites": "收藏（{count}）",
+                "tab_discarded": "已排除（{count}）",
+                "close_title": "关闭列表（Esc）",
+                "copy_eos": "复制前三项供 EOS Utility 使用",
+                "export_json": "导出 JSON",
+                "import_json": "导入 JSON",
+                "restore_all": "恢复全部已排除项",
+                "support_title": "支持此目录",
+                "support_desc": "项目免费开放，由社区捐助维持",
+                "support_btn": "支持作者",
+                "no_favorites": "暂无收藏。筛选时按 K 或点击「保留」即可收藏。",
+                "no_discarded": "暂无已排除的风格。",
+                "camera_slot": "槽位 {slot}：",
+                "unassigned": "未分配",
+                "notes_placeholder": "自定义备注…",
+                "download_btn_title": "下载相机用的 .pf2/.pf3 文件",
+                "remove_title": "取消收藏",
+                "restore_btn": "恢复"
+            },
+            "keep_modal": {
+                "title": "加入收藏",
+                "desc": "为这条收藏添加自定义名称或备注：",
+                "name_label": "自定义名称",
+                "notes_label": "备注 / 色调感受",
+                "notes_placeholder": "例如：适合黄金时刻人像的暖色调…",
+                "cancel_btn": "取消",
+                "save_btn": "保存（回车）"
+            },
+            "modal": {
+                "category_badge": "分类",
+                "close_title": "关闭（Esc）",
+                "star_title": "切换收藏",
+                "look_label": "色调特征",
+                "best_for_label": "适用场景",
+                "heritage_label": "胶片原型与沿革",
+                "author_label": "来源与作者",
+                "intensity_label": "此窗口的调色强度",
+                "download_btn": "下载相机文件",
+                "prev_btn": "上一项",
+                "next_btn": "下一项",
+                "donate_btn": "支持目录维护"
+            },
+            "guide": {
+                "btn_label": "使用指南",
+                "btn_title": "相机安装指南与兼容性",
+                "dialog_title": "佳能 EOS 相机安装指南",
+                "subtitle": "在受支持的相机上注册原生照片风格或安装 3D LUT",
+                "format_native_title": "🟣 佳能原生照片风格（.pf3 / .pf2）",
+                "format_native_desc": "使用佳能 Picture Style Editor 创建的相机风格（1D 曲线、色彩矩阵与选择性色彩）。",
+                "format_native_tool": "用 Canon EOS Utility 3 安装",
+                "format_native_steps_html": "1. 通过 USB 连接相机，模式设为 P、Tv、Av 或 M，并关闭相机 Wi-Fi。<br>2. 打开 EOS Utility 3，依次进入<em>相机设置</em>和<em>注册照片风格文件</em>。<br>3. 选择用户定义 1、2 或 3，载入 .pf3/.pf2 文件后确认。",
+                "format_lut_title": "🟢 胶片模拟 LUT（12 级 Hald PNG）",
+                "format_lut_desc": "完整 3D 色彩映射（33³ / 35,937 色），用于模拟胶片色彩。",
+                "format_lut_tool": "使用 Canon Style Studio（第三方工具）",
+                "format_lut_steps_html": "1. 完全退出 EOS Utility。<br>2. 打开 Canon Style Studio，将<em>基础照片风格</em>保持为<strong>中性（Neutral）</strong>。<br>3. 点击<strong>添加 LUT（Add LUT）</strong>并选中下载的 PNG。<br>4. 点击<strong>发送至相机（Send to Camera）</strong>，选择用户定义槽位 1–3，再选<em>独立安装（Install independently…）</em>。请先确认机型适用，不要把 LUT 当成原生 PF3。",
+                "golden_tips_title": "⚡ 常见安装问题（原项目提供）",
+                "tip_disabled_slot_html": "<strong>槽位未启用或结构不一致（Slot style envelope is disabled or inconsistent）：</strong>可能是对应槽位未初始化。原作者建议先在 EOS Utility 中为该槽位注册一个 .pf3，关闭 EOS Utility 后再尝试安装 LUT。",
+                "tip_controls_mismatch_html": "<strong>槽位基础控件不匹配（Slot Basic controls differ）：</strong>对比度、饱和度、色调或阈值不一致。将 Canon Style Studio 侧栏四项调节与相机报告对照。",
+                "tip_camera_settings_html": "<strong>相机设置：</strong>在相机设置菜单关闭 Wi-Fi 和蓝牙，并将模式设为 <strong>P、Tv、Av 或 M</strong>。自动或短片模式可能不支持注册照片风格。"
+            },
+            "donation": {
+                "badge": "支持",
+                "title": "支持此目录",
+                "close_title": "关闭（Esc）",
+                "desc": "目录免费、开源且无广告。如果这些照片风格对你有帮助，可以通过以下渠道支持原作者继续维护。",
+                "kofi_pill": "快速捐助",
+                "kofi_meta": "支持银行卡、Apple Pay、Google Pay 或 PayPal，无需注册",
+                "github_pill": "GitHub 账户",
+                "github_meta": "通过 GitHub 账户选择单次或每月捐助"
+            },
+            "categories": {
+                "01_Fujifilm": "富士",
+                "02_Kodak": "柯达",
+                "03_Black_and_White": "黑白",
+                "04_Cinema_and_Log": "电影与 Log",
+                "05_Vintage_and_Instant": "复古与即时成像",
+                "06_Portraits_and_Brands": "人像与品牌",
+                "07_Creative_and_Artistic": "创意与艺术",
+                "favorites": "收藏"
+            },
+            "toasts": {
+                "fav_added": "已收藏：{name}",
+                "fav_removed": "已取消收藏：{name}",
+                "preset_kept": "已保存到收藏：{name}",
+                "preset_discarded": "已排除：{name}",
+                "preset_skipped": "已跳过：{name}",
+                "queue_reset": "筛选队列已重置",
+                "sample_changed": "已切换示例：{name}",
+                "copied_eos": "已复制前三项供 EOS Utility 使用！",
+                "copied_name": "已复制风格名称",
+                "exported_json": "已导出 {count} 条收藏到 JSON",
+                "imported_json": "已导入 {count} 条收藏（其中 {existing} 条已存在）",
+                "import_invalid_json": "JSON 文件无效或无法识别其结构",
+                "import_no_presets": "未在 JSON 中找到匹配的照片风格",
+                "restored_all": "已恢复所有排除项",
+                "raw_extracted": "已从 RAW 提取 JPEG 预览（{time} 毫秒）",
+                "raw_error": "处理 RAW 文件时出错：{msg}",
+                "lang_switched": "已切换至简体中文",
+                "fit_contain": "⛶ 完整照片（不裁切）",
+                "fit_cover": "🔲 填满画面（裁切）"
+            },
+            "samples": {
+                "scene_1": {
+                    "name": "1. 人像与肤色",
+                    "desc": "肤色与柔和阴影"
+                },
+                "scene_2": {
+                    "name": "2. 高反差人像",
+                    "desc": "面部反差与中间调"
+                },
+                "scene_3": {
+                    "name": "3. 户外人像",
+                    "desc": "直射阳光与自然色调"
+                },
+                "scene_4": {
+                    "name": "4. 风景与天空",
+                    "desc": "蓝天、水面与远景植被"
+                },
+                "scene_5": {
+                    "name": "5. 植物与自然",
+                    "desc": "叶片绿色与植被饱和度"
+                },
+                "scene_6": {
+                    "name": "6. 城市建筑",
+                    "desc": "线条、纹理与中等反差"
+                },
+                "scene_7": {
+                    "name": "7. 街头场景",
+                    "desc": "城市反差与浓重阴影"
+                },
+                "scene_8": {
+                    "name": "8. 高动态范围",
+                    "desc": "高光过渡与深阴影"
+                },
+                "scene_9": {
+                    "name": "9. 黄金时刻日落",
+                    "desc": "金黄色彩与暖调渐变"
+                },
+                "scene_10": {
+                    "name": "10. 室内环境光",
+                    "desc": "钨丝灯、混合光与暖色"
+                },
+                "scene_11": {
+                    "name": "11. 纹理与细节",
+                    "desc": "微反差、颗粒与细节锐度"
+                }
+            }
+        },
         en: {
             meta: {
                 page_title: "Canon Picture Styles — Interactive Catalog & Fast Triage",
@@ -504,7 +758,7 @@
         return 'en';
     }
 
-    let currentLocale = detectLocale();
+    let currentLocale = 'zh-CN';
 
     /**
      * Resolves nested property path in translation dictionary (e.g. "header.search_placeholder")

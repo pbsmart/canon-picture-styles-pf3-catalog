@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
-    <title>Canon Picture Styles — Interactive Catalog & Fast Triage</title>
+    <title>佳能照片风格：互动目录与快速筛选</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
@@ -15,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <script src="lut_engine.js"></script>
     <script src="presets_data.js"></script>
+    <script src="catalog-zh.js"></script>
     <script src="i18n.js"></script>
     <style>
         :root {
@@ -3308,8 +3309,8 @@
         <div class="drag-icon">
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
         </div>
-        <div class="drag-title" data-i18n="drag.title">Drop your photo to preview the catalog</div>
-        <div class="drag-sub" data-i18n="drag.sub">Supported formats: Canon RAW (.CR3 / .CR2 / .CRW) & JPG / PNG / WebP</div>
+        <div class="drag-title" data-i18n="drag.title">将照片拖放到这里，预览不同风格</div>
+        <div class="drag-sub" data-i18n="drag.sub">支持佳能 RAW（.CR3 / .CR2 / .CRW）和 JPG / PNG / WebP</div>
     </div>
 
     <!-- UNIFIED TOP HEADER -->
@@ -3319,39 +3320,39 @@
             <div class="brand-box" title="Canon Picture Styles Suite">
                 <img src="favicon-32x32.png" alt="Canon Picture Styles Icon" class="brand-avatar-img">
                 <span class="brand-badge">EOS</span>
-                <span class="brand-title" data-i18n="brand.title">Picture Styles</span>
+                <span class="brand-title" data-i18n="brand.title">照片风格</span>
             </div>
 
             <!-- View Switcher (Grid vs Carousel) -->
             <div class="view-mode-tabs" role="tablist">
-                <button id="tabViewGrid" class="view-tab-btn active" title="Grid View (550 presets) - Key: V" data-i18n-title="header.view_grid_title">
+                <button id="tabViewGrid" class="view-tab-btn active" title="网格视图（快捷键 V）" data-i18n-title="header.view_grid_title">
                     <span class="tab-icon">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
                     </span>
-                    <span class="tab-label" data-i18n="header.view_grid">Grid</span>
+                    <span class="tab-label" data-i18n="header.view_grid">网格</span>
                 </button>
-                <button id="tabViewCarousel" class="view-tab-btn" title="1-by-1 Fast Triage (Carousel) - Key: V" data-i18n-title="header.view_carousel_title">
+                <button id="tabViewCarousel" class="view-tab-btn" title="逐张筛选（快捷键 V）" data-i18n-title="header.view_carousel_title">
                     <span class="tab-icon">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                     </span>
-                    <span class="tab-label" data-i18n="header.view_carousel">Carousel</span>
+                    <span class="tab-label" data-i18n="header.view_carousel">逐张</span>
                 </button>
             </div>
 
             <!-- Visual Sample Photo Picker -->
             <div class="visual-photo-dropdown-wrap" id="photoDropdownWrap">
-                <button class="photo-picker-trigger" id="photoPickerTrigger" popovertarget="photoPickerMenu" type="button" title="Select sample photo" aria-haspopup="dialog" aria-expanded="false" aria-controls="photoPickerMenu" aria-label="Select sample photo" data-i18n-title="header.sample_photo_title" data-i18n-aria="header.sample_photo_title">
+                <button class="photo-picker-trigger" id="photoPickerTrigger" popovertarget="photoPickerMenu" type="button" title="选择示例照片" aria-haspopup="dialog" aria-expanded="false" aria-controls="photoPickerMenu" aria-label="选择示例照片" data-i18n-title="header.sample_photo_title" data-i18n-aria="header.sample_photo_title">
                     <img id="activePhotoThumb" class="active-photo-preview" src="samples/01_portrait_skin.jpg" alt="Active photo preview">
                     <span class="dropdown-arrow">▾</span>
                 </button>
 
                 <!-- Visual dropdown menu -->
                 <div class="photo-picker-menu" id="photoPickerMenu" popover="auto" role="region" aria-label="Sample photo gallery">
-                    <div class="photo-picker-header" data-i18n="header.sample_photo_header">Sample Photo</div>
+                    <div class="photo-picker-header" data-i18n="header.sample_photo_header">示例照片</div>
                     <div class="photo-thumbs-grid" id="photoThumbsGrid"></div>
                 </div>
-                <button class="btn-icon-upload" id="btnUploadTrigger" title="Upload your own photo (.CR3 / .CR2 / JPG / PNG)" style="margin-left: 3px;" aria-label="Upload custom photo or RAW file" data-i18n-title="header.upload_btn_title" data-i18n-aria="header.upload_btn_title">
-                    <span class="select-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span> <span class="upload-label" data-i18n="header.upload_btn">Upload</span>
+                <button class="btn-icon-upload" id="btnUploadTrigger" title="上传自己的照片（.CR3 / .CR2 / JPG / PNG）" style="margin-left: 3px;" aria-label="上传自己的照片（.CR3 / .CR2 / JPG / PNG）" data-i18n-title="header.upload_btn_title" data-i18n-aria="header.upload_btn_title">
+                    <span class="select-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span> <span class="upload-label" data-i18n="header.upload_btn">上传</span>
                 </button>
                 <input type="file" id="fileInput" accept=".cr3,.cr2,.crw,.jpg,.jpeg,.png,.webp" style="display: none;" aria-label="File upload input">
             </div>
@@ -3360,11 +3361,11 @@
         <!-- GRID MODE DECK (Visible in Grid only) -->
         <div class="grid-deck" id="gridDeck">
             <!-- Category Dropdown -->
-            <div class="select-group" id="headerCategorySelectWrap" title="Filter by macro-category" data-i18n-title="header.category_filter_title">
+            <div class="select-group" id="headerCategorySelectWrap" title="按大类筛选" data-i18n-title="header.category_filter_title">
                 <span class="select-icon">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
                 </span>
-                <select id="categorySelect" class="compact-select" aria-label="Filter presets by macro-category" data-i18n-aria="header.category_filter_title"></select>
+                <select id="categorySelect" class="compact-select" aria-label="按大类筛选" data-i18n-aria="header.category_filter_title"></select>
             </div>
 
             <!-- Search Bar -->
@@ -3373,34 +3374,34 @@
                     <span class="search-icon">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </span>
-                    <input type="text" id="searchInput" class="search-input" placeholder="Search preset, film stock, or author..." aria-label="Search presets by name, film stock, or author" data-i18n-placeholder="header.search_placeholder" data-i18n-aria="header.search_aria">
-                    <button id="btnClearSearch" class="btn-clear-search" aria-label="Clear search input" data-i18n-aria="header.clear_search_aria">
+                    <input type="text" id="searchInput" class="search-input" placeholder="搜索风格、胶片或作者…" aria-label="按名称、胶片或作者搜索照片风格" data-i18n-placeholder="header.search_placeholder" data-i18n-aria="header.search_aria">
+                    <button id="btnClearSearch" class="btn-clear-search" aria-label="清除搜索" data-i18n-aria="header.clear_search_aria">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     </button>
                 </div>
             </div>
 
             <!-- Favorites -->
-            <button id="btnFavFilter" class="fav-filter-btn" title="Show favorites only" aria-label="Toggle favorites filter" data-i18n-title="header.fav_filter_title" data-i18n-aria="header.fav_filter_title">
+            <button id="btnFavFilter" class="fav-filter-btn" title="仅显示收藏" aria-label="仅显示收藏" data-i18n-title="header.fav_filter_title" data-i18n-aria="header.fav_filter_title">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                 <span id="favCountText">0</span>
             </button>
 
             <!-- Grid Density -->
-            <div class="view-density-group" id="densityGroupWrap" title="Thumbnail size" data-i18n-title="header.density_group_title">
-                <button class="density-btn" data-density="compact" title="Compact view (more thumbnails)" data-i18n-title="header.density_compact">▪▪▪</button>
-                <button class="density-btn active" data-density="normal" title="Standard view" data-i18n-title="header.density_normal">◼◼</button>
-                <button class="density-btn" data-density="large" title="Large view" data-i18n-title="header.density_large">◼</button>
+            <div class="view-density-group" id="densityGroupWrap" title="缩略图尺寸" data-i18n-title="header.density_group_title">
+                <button class="density-btn" data-density="compact" title="紧凑视图（更多缩略图）" data-i18n-title="header.density_compact">▪▪▪</button>
+                <button class="density-btn active" data-density="normal" title="标准视图" data-i18n-title="header.density_normal">◼◼</button>
+                <button class="density-btn" data-density="large" title="大图视图" data-i18n-title="header.density_large">◼</button>
             </div>
 
             <!-- Global Original Button (Spacebar) -->
-            <button class="global-before-btn" id="btnHoldBefore" title="Hold click or press SPACEBAR to view original" aria-label="Hold to preview original image" data-i18n-title="header.original_btn_title" data-i18n-aria="header.original_btn_title">
+            <button class="global-before-btn" id="btnHoldBefore" title="按住按钮或空格键查看原图" aria-label="按住按钮或空格键查看原图" data-i18n-title="header.original_btn_title" data-i18n-aria="header.original_btn_title">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                <span data-i18n="header.original_btn">Original</span>
+                <span data-i18n="header.original_btn">原图</span>
             </button>
 
             <!-- Preset Counter -->
-            <div class="status-pill" id="statusPill" title="Visible presets / Total" data-i18n-title="header.status_pill_title">
+            <div class="status-pill" id="statusPill" title="当前显示数量 / 总数量" data-i18n-title="header.status_pill_title">
                 <strong id="visibleCountText">550</strong>/<span id="totalCountText">550</span>
             </div>
         </div>
@@ -3409,66 +3410,66 @@
         <div class="triage-deck" id="triageDeck">
             <div class="triage-info-box">
                 <span id="triageCatBadge" class="badge-cat" style="background: #0284c7; color: #fff;">Fujifilm</span>
-                <span id="triagePresetName" class="triage-preset-name" title="Preset Name">Preset Name</span>
-                <span id="triageOriginTag" class="triage-origin-tag" title="Preset origin and source type">LUT</span>
-                <span id="triageQueueBadge" class="triage-badge-queue" title="Queue position">1/480</span>
-                <span id="triageSkippedBadge" class="triage-skipped-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><polyline points="9 18 15 12 9 6"></polyline></svg> <span data-i18n="carousel.skipped_badge">Skipped</span></span>
+                <span id="triagePresetName" class="triage-preset-name" title="风格名称">风格名称</span>
+                <span id="triageOriginTag" class="triage-origin-tag" title="风格来源与类型">LUT</span>
+                <span id="triageQueueBadge" class="triage-badge-queue" title="队列位置">1/480</span>
+                <span id="triageSkippedBadge" class="triage-skipped-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><polyline points="9 18 15 12 9 6"></polyline></svg> <span data-i18n="carousel.skipped_badge">已跳过</span></span>
             </div>
 
             <div class="triage-center-controls">
                 <!-- Before / After Mode Toggle -->
-                <div id="btnTriageToggleMode" class="triage-mode-indicator" title="Toggle Before/After (Shortcut: SPACE or B)" data-i18n-title="carousel.mode_toggle_title">
+                <div id="btnTriageToggleMode" class="triage-mode-indicator" title="切换原图与调色图（空格或 B）" data-i18n-title="carousel.mode_toggle_title">
                     <div class="triage-indicator-dot"></div>
                     <span id="triageModeText" class="triage-mode-text">AFTER</span>
                 </div>
 
                 <!-- Switcher: 11 Scenes vs Single Large Photo -->
-                <div class="triage-view-mode-group" title="Carousel display mode (Shortcut: G)">
-                    <button id="btnTriageModeMulti" class="triage-display-btn active" title="View all 11 sample scenes at once (Shortcut: G)" aria-label="View 11 sample scenes" data-i18n-title="carousel.mode_11_title">
+                <div class="triage-view-mode-group" title="逐张视图显示模式（快捷键 G）">
+                    <button id="btnTriageModeMulti" class="triage-display-btn active" title="同时查看 11 张示例（快捷键 G）" aria-label="查看 11 张示例照片" data-i18n-title="carousel.mode_11_title">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
                         <span>11</span>
                     </button>
-                    <button id="btnTriageModeSingle" class="triage-display-btn" title="View single large photo (Shortcut: G)" aria-label="View single large photo" data-i18n-title="carousel.mode_1_title">
+                    <button id="btnTriageModeSingle" class="triage-display-btn" title="查看单张大图（快捷键 G）" aria-label="查看单张大图" data-i18n-title="carousel.mode_1_title">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
                         <span>1</span>
                     </button>
                 </div>
 
                 <!-- Queue Mode: Pending vs All -->
-                <div class="triage-filter-group" title="Triage queue mode">
-                    <button id="btnTriageQueuePending" class="triage-filter-pill active" title="Continuous queue (excludes discarded presets)" data-i18n="carousel.queue_pending" data-i18n-title="carousel.queue_pending_title">Pending</button>
-                    <button id="btnTriageQueueAll" class="triage-filter-pill" title="Browse full catalog" data-i18n="carousel.queue_all" data-i18n-title="carousel.queue_all_title">All</button>
+                <div class="triage-filter-group" title="筛选队列模式">
+                    <button id="btnTriageQueuePending" class="triage-filter-pill active" title="连续筛选，不含已排除的风格" data-i18n="carousel.queue_pending" data-i18n-title="carousel.queue_pending_title">待筛选</button>
+                    <button id="btnTriageQueueAll" class="triage-filter-pill" title="浏览完整目录" data-i18n="carousel.queue_all" data-i18n-title="carousel.queue_all_title">全部</button>
                 </div>
 
                 <!-- Folder / Category Dropdown in Carousel -->
-                <div class="select-group" title="Filter carousel by folder" data-i18n-title="carousel.folder_filter_title">
+                <div class="select-group" title="按文件夹筛选" data-i18n-title="carousel.folder_filter_title">
                     <span class="select-icon">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
                     </span>
-                    <select id="triageFolderSelect" class="compact-select" aria-label="Filter carousel by folder" data-i18n-aria="carousel.folder_filter_title"></select>
+                    <select id="triageFolderSelect" class="compact-select" aria-label="按文件夹筛选" data-i18n-aria="carousel.folder_filter_title"></select>
                 </div>
             </div>
 
             <div class="triage-actions-group">
-                <button id="btnTriageDiscard" class="btn-triage btn-triage-discard" title="Discard style from loop and move to next (Shortcut: D or Left Arrow)" data-i18n-title="carousel.discard_title">
+                <button id="btnTriageDiscard" class="btn-triage btn-triage-discard" title="从队列排除并进入下一项（D 或左方向键）" data-i18n-title="carousel.discard_title">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                    <span class="action-label" data-i18n="carousel.discard_btn">Discard</span>
+                    <span class="action-label" data-i18n="carousel.discard_btn">排除</span>
                 </button>
-                <button id="btnTriageSkip" class="btn-triage btn-triage-skip" title="Skip for now without discarding (Shortcut: S or Down Arrow)" data-i18n-title="carousel.skip_title">
+                <button id="btnTriageSkip" class="btn-triage btn-triage-skip" title="暂时跳过，不从队列排除（S 或下方向键）" data-i18n-title="carousel.skip_title">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                    <span class="action-label" data-i18n="carousel.skip_btn">Skip</span>
+                    <span class="action-label" data-i18n="carousel.skip_btn">跳过</span>
                 </button>
-                <button id="btnTriageKeep" class="btn-triage btn-triage-keep" title="Save to favorites and advance (Shortcut: K, ENTER, or Right Arrow)" data-i18n-title="carousel.keep_title">
+                <button id="btnTriageKeep" class="btn-triage btn-triage-keep" title="加入收藏并进入下一项（K、回车或右方向键）" data-i18n-title="carousel.keep_title">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <span class="action-label" data-i18n="carousel.keep_btn">Keep</span>
+                    <span class="action-label" data-i18n="carousel.keep_btn">保留</span>
                 </button>
-                <button id="btnTriageStar" class="btn-triage btn-triage-star" title="Toggle favorite star (Shortcut: M)" data-i18n-title="carousel.star_title">
+                <button id="btnTriageStar" class="btn-triage btn-triage-star" title="切换收藏（快捷键 M）" data-i18n-title="carousel.star_title">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                 </button>
-                <button id="btnTriageRestart" class="btn-triage btn-triage-restart" title="Reset loop and restore discarded presets (Shortcut: R)" data-i18n-title="carousel.restart_title">
+                <button id="btnTriageRestart" class="btn-triage btn-triage-restart" title="重置队列并恢复已排除项（快捷键 R）" data-i18n-title="carousel.restart_title">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v6h6"></path><path d="M3 13a9 9 0 1 0 3-7.7L3 8"></path></svg>
                 </button>
-                <button id="btnTriageDrawer" class="btn-triage btn-triage-drawer" title="Open favorites & discarded drawer" data-i18n-title="carousel.drawer_title">
+                <button id="btnTriageDrawer" class="btn-triage btn-triage-drawer" title="打开收藏与已排除列表" data-i18n-title="carousel.drawer_title">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
                     <span id="triageDrawerBadge">0</span>
                 </button>
@@ -3478,34 +3479,32 @@
         <!-- GLOBAL RIGHT: INTENSITY + DONATE / SUPPORT + BILINGUAL SWITCHER + SINGLE COLLAPSE BUTTON -->
         <div class="header-right">
             <!-- Global Intensity -->
-            <div class="intensity-control" title="Global grading intensity (0-100%)" data-i18n-title="header.intensity_title">
+            <div class="intensity-control" title="全局调色强度（0–100%）" data-i18n-title="header.intensity_title">
                 <span class="intensity-label" data-i18n="header.intensity_label">LUT</span>
-                <input type="range" id="globalIntensity" class="intensity-slider" min="0" max="100" value="100" aria-label="Global LUT grading intensity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <input type="range" id="globalIntensity" class="intensity-slider" min="0" max="100" value="100" aria-label="全局 LUT 调色强度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
                 <span id="globalIntensityText" class="intensity-val">100%</span>
             </div>
 
             <!-- Donation & Support Trigger (Popover API + Anchor Positioning) -->
             <div class="donation-dropdown-wrap" id="donationDropdownWrap">
-                <button class="btn-donate-trigger" id="btnDonationTrigger" popovertarget="donationPopover" type="button" title="Support this catalog / Donate" aria-label="Support this catalog / Donate" data-i18n-title="header.support_btn_title" data-i18n-aria="header.support_btn_title">
+                <button class="btn-donate-trigger" id="btnDonationTrigger" popovertarget="donationPopover" type="button" title="支持目录维护或捐助" aria-label="支持目录维护或捐助" data-i18n-title="header.support_btn_title" data-i18n-aria="header.support_btn_title">
                     <img src="kofi_symbol.png" alt="Ko-fi" class="kofi-icon-btn">
-                    <span class="donate-label" data-i18n="header.support_btn">Support</span>
+                    <span class="donate-label" data-i18n="header.support_btn">支持作者</span>
                 </button>
 
                 <!-- Native Top Layer Popover Panel -->
-                <div class="donation-popover-panel" id="donationPopover" popover="auto" role="region" aria-label="Support and donation options">
+                <div class="donation-popover-panel" id="donationPopover" popover="auto" role="region" aria-label="支持与捐助选项">
                     <div class="donation-header">
                         <div class="donation-header-title">
-                            <span class="donation-badge" data-i18n="donation.badge">Support</span>
-                            <h4 data-i18n="donation.title">Support this Catalog</h4>
+                            <span class="donation-badge" data-i18n="donation.badge">支持</span>
+                            <h4 data-i18n="donation.title">支持此目录</h4>
                         </div>
-                        <button class="donation-close-btn" id="btnDonationClose" type="button" title="Close (Esc)" aria-label="Close donation popover" data-i18n-title="donation.close_title">
+                        <button class="donation-close-btn" id="btnDonationClose" type="button" title="关闭（Esc）" aria-label="关闭捐助窗口" data-i18n-title="donation.close_title">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                         </button>
                     </div>
 
-                    <p class="donation-desc" data-i18n="donation.desc">
-                        This catalog is 100% free, open-source, and ad-free. If these styles save you time or help your photography, you can support ongoing maintenance through either platform:
-                    </p>
+                    <p class="donation-desc" data-i18n="donation.desc">目录免费、开源且无广告。如果这些照片风格对你有帮助，可以通过以下渠道支持原作者继续维护。</p>
 
                     <div class="donation-cards-group">
                         <!-- Ko-fi Option -->
@@ -3516,9 +3515,9 @@
                             <div class="donation-card-content">
                                 <div class="donation-card-top">
                                     <strong class="donation-platform-name">Ko-fi</strong>
-                                    <span class="donation-pill" data-i18n="donation.kofi_pill">Quick Tip</span>
+                                    <span class="donation-pill" data-i18n="donation.kofi_pill">快速捐助</span>
                                 </div>
-                                <span class="donation-card-meta" data-i18n="donation.kofi_meta">Card, Apple Pay, Google Pay or PayPal • No account required</span>
+                                <span class="donation-card-meta" data-i18n="donation.kofi_meta">支持银行卡、Apple Pay、Google Pay 或 PayPal，无需注册</span>
                             </div>
                             <svg class="donation-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17l9.2-9.2M17 17V8H8"/></svg>
                         </a>
@@ -3532,10 +3531,10 @@
                             </div>
                             <div class="donation-card-content">
                                 <div class="donation-card-top">
-                                    <strong class="donation-platform-name">GitHub Sponsors</strong>
-                                    <span class="donation-pill" data-i18n="donation.github_pill">GitHub Account</span>
+                                    <strong class="donation-platform-name">GitHub 赞助</strong>
+                                    <span class="donation-pill" data-i18n="donation.github_pill">GitHub 账户</span>
                                 </div>
-                                <span class="donation-card-meta" data-i18n="donation.github_meta">One-time or monthly contribution via your GitHub profile</span>
+                                <span class="donation-card-meta" data-i18n="donation.github_meta">通过 GitHub 账户选择单次或每月捐助</span>
                             </div>
                             <svg class="donation-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17l9.2-9.2M17 17V8H8"/></svg>
                         </a>
@@ -3544,32 +3543,27 @@
             </div>
 
             <!-- Installation Guide Button -->
-            <button class="btn-help-guide" id="btnHelpGuide" type="button" title="Camera Installation Guide / Guía de Instalación en Cámara" aria-label="Camera Installation Guide" data-i18n-title="guide.btn_title">
+            <button class="btn-help-guide" id="btnHelpGuide" type="button" title="相机安装指南与兼容性" aria-label="相机安装指南" data-i18n-title="guide.btn_title">
                 <span class="help-icon">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                 </span>
-                <span data-i18n="guide.btn_label">Guía</span>
+                <span data-i18n="guide.btn_label">使用指南</span>
             </button>
 
             <!-- Language Switcher (ES / EN) -->
-            <button class="btn-lang-switcher" id="btnLangToggle" type="button" title="Switch language / Cambiar idioma" aria-label="Switch language / Cambiar idioma" data-i18n-title="meta.lang_switch_title">
-                <span class="lang-icon">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                </span>
-                <span class="lang-code" id="langCodeLabel">ES</span>
-            </button>
+
 
             <!-- Single Collapse Top Bar Button -->
-            <button class="btn-header-collapse" id="btnCollapseHeader" title="Hide top bar (Shortcut: H)" data-i18n-title="header.collapse_header_title">
+            <button class="btn-header-collapse" id="btnCollapseHeader" title="隐藏顶栏（快捷键 H）" data-i18n-title="header.collapse_header_title">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
             </button>
         </div>
     </header>
 
     <!-- Floating tab to restore top bar when hidden -->
-    <button class="btn-header-restore-tab" id="btnRestoreHeader" title="Show top bar (Shortcut: H)" data-i18n-title="header.restore_header_title">
+    <button class="btn-header-restore-tab" id="btnRestoreHeader" title="显示顶栏（快捷键 H）" data-i18n-title="header.restore_header_title">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        <span data-i18n="header.restore_header_label">Top Bar</span> <kbd>H</kbd>
+        <span data-i18n="header.restore_header_label">顶栏</span> <kbd>H</kbd>
     </button>
 
     <!-- MAIN CONTAINER -->
@@ -3588,17 +3582,17 @@
             <!-- WEBGL 2.0 CAROUSEL VIEWPORT -->
             <div class="triage-viewport-wrap" id="triageViewportWrap">
                 <!-- Fit/Fill framing button in carousel (visible in both 11-scenes and single photo views) -->
-                <button id="btnTriageFit" class="triage-btn-fit" title="Toggle between Fit (full photo) and Fill (crop) (Shortcut: F)" data-i18n-title="carousel.fit_title">
+                <button id="btnTriageFit" class="triage-btn-fit" title="在完整照片与填满画面之间切换（快捷键 F）" data-i18n-title="carousel.fit_title">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
-                    <span id="triageFitText">Full Photo</span> <kbd>F</kbd>
+                    <span id="triageFitText">完整照片</span> <kbd>F</kbd>
                 </button>
 
                 <!-- SINGLE VIEW (LARGE PHOTO) -->
                 <div class="triage-single-wrap" id="triageSingleWrap" style="display: none;">
                     <canvas id="carouselGlCanvas" class="fit-contain"></canvas>
 
-                    <div class="triage-badge-fl-left" data-i18n="carousel.badge_original">ORIGINAL</div>
-                    <div class="triage-badge-fl-right" id="triageRightBadge" data-i18n="carousel.badge_applied">PRESET APPLIED</div>
+                    <div class="triage-badge-fl-left" data-i18n="carousel.badge_original">原图</div>
+                    <div class="triage-badge-fl-right" id="triageRightBadge" data-i18n="carousel.badge_applied">已应用风格</div>
 
                     <!-- Interactive A/B split curtain -->
                     <div class="carousel-split-bar" id="carouselSplitBar" style="left: 50%;">
@@ -3614,20 +3608,20 @@
                 <!-- FLOATING METADATA PANEL (HUD) -->
                 <div class="triage-meta-hud" id="triageMetaHud">
                     <div class="triage-hud-header">
-                        <span class="triage-hud-title" id="hudPresetTitle">Preset Name</span>
-                        <button id="btnToggleHudMin" class="btn-hud-toggle" title="Hide info (▾)" data-i18n-title="hud.hide_info">▾</button>
+                        <span class="triage-hud-title" id="hudPresetTitle">风格名称</span>
+                        <button id="btnToggleHudMin" class="btn-hud-toggle" title="隐藏信息（?）" data-i18n-title="hud.hide_info">▾</button>
                     </div>
                     <div class="triage-hud-body" id="triageHudBody">
                         <div class="triage-hud-field">
-                            <span class="triage-hud-label" data-i18n="hud.look_label">Tonal Profile (Look)</span>
+                            <span class="triage-hud-label" data-i18n="hud.look_label">色调特征</span>
                             <p class="triage-hud-text" id="hudMetaLook">-</p>
                         </div>
                         <div class="triage-hud-field">
-                            <span class="triage-hud-label" data-i18n="hud.best_for_label">Best For</span>
+                            <span class="triage-hud-label" data-i18n="hud.best_for_label">适用场景</span>
                             <p class="triage-hud-text" id="hudMetaBestFor">-</p>
                         </div>
                         <div class="triage-hud-field">
-                            <span class="triage-hud-label" data-i18n="hud.heritage_label">Heritage / Emulsion</span>
+                            <span class="triage-hud-label" data-i18n="hud.heritage_label">胶片原型与沿革</span>
                             <p class="triage-hud-text" id="hudMetaHeritage">-</p>
                         </div>
                     </div>
@@ -3635,16 +3629,16 @@
 
                 <!-- FLOATING KEYBOARD SHORTCUTS BAR -->
                 <div class="triage-shortcuts-hud" id="triageShortcutsHud">
-                    <div class="triage-shortcut-item"><kbd>Space</kbd> <span data-i18n="shortcuts.space">Before/After</span></div>
-                    <div class="triage-shortcut-item"><kbd>K / → / Enter</kbd> <span data-i18n="shortcuts.keep">Keep</span></div>
-                    <div class="triage-shortcut-item"><kbd>D / ←</kbd> <span data-i18n="shortcuts.discard">Discard</span></div>
-                    <div class="triage-shortcut-item"><kbd>S / ↓</kbd> <span data-i18n="shortcuts.skip">Skip</span></div>
-                    <div class="triage-shortcut-item"><kbd>↑ / ⌫</kbd> <span data-i18n="shortcuts.prev">Prev</span></div>
-                    <div class="triage-shortcut-item"><kbd>M</kbd> <span data-i18n="shortcuts.star">Star</span></div>
-                    <div class="triage-shortcut-item"><kbd>G</kbd> <span data-i18n="shortcuts.scenes">11/1</span></div>
-                    <div class="triage-shortcut-item"><kbd>F</kbd> <span data-i18n="shortcuts.fit">Fit/Fill</span></div>
-                    <div class="triage-shortcut-item"><kbd>H</kbd> <span data-i18n="shortcuts.uibar">Top Bar</span></div>
-                    <div class="triage-shortcut-item"><kbd>R</kbd> <span data-i18n="shortcuts.reset">Reset</span></div>
+                    <div class="triage-shortcut-item"><kbd>Space</kbd> <span data-i18n="shortcuts.space">原图 / 调色</span></div>
+                    <div class="triage-shortcut-item"><kbd>K / → / Enter</kbd> <span data-i18n="shortcuts.keep">保留</span></div>
+                    <div class="triage-shortcut-item"><kbd>D / ←</kbd> <span data-i18n="shortcuts.discard">排除</span></div>
+                    <div class="triage-shortcut-item"><kbd>S / ↓</kbd> <span data-i18n="shortcuts.skip">跳过</span></div>
+                    <div class="triage-shortcut-item"><kbd>↑ / ⌫</kbd> <span data-i18n="shortcuts.prev">上一项</span></div>
+                    <div class="triage-shortcut-item"><kbd>M</kbd> <span data-i18n="shortcuts.star">收藏</span></div>
+                    <div class="triage-shortcut-item"><kbd>G</kbd> <span data-i18n="shortcuts.scenes">11 张 / 1 张</span></div>
+                    <div class="triage-shortcut-item"><kbd>F</kbd> <span data-i18n="shortcuts.fit">完整 / 填满</span></div>
+                    <div class="triage-shortcut-item"><kbd>H</kbd> <span data-i18n="shortcuts.uibar">顶栏</span></div>
+                    <div class="triage-shortcut-item"><kbd>R</kbd> <span data-i18n="shortcuts.reset">重置</span></div>
                 </div>
 
                 <!-- EMPTY STATE SCREEN (END OF TRIAGE) -->
@@ -3653,19 +3647,19 @@
                         <div class="triage-empty-icon">
                             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: #10b981;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                         </div>
-                        <h2 class="triage-empty-title" id="emptyStateTitle" data-i18n="empty.title_all">Triage Completed!</h2>
-                        <p class="triage-empty-desc" id="emptyStateDesc" data-i18n="empty.desc_html">
+                        <h2 class="triage-empty-title" id="emptyStateTitle" data-i18n="empty.title_all">筛选完成！</h2>
+                        <p class="triage-empty-desc" id="emptyStateDesc" data-i18n="empty.desc">
                             You have reviewed all styles in this selection.<br>
                             Your favorites are saved and ready.
                         </p>
                         <div style="display: flex; gap: 10px; margin-top: 8px;">
                             <button id="btnEmptyRestart" class="btn-triage btn-triage-keep">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v6h6"></path><path d="M3 13a9 9 0 1 0 3-7.7L3 8"></path></svg>
-                                <span data-i18n="empty.btn_reset">Reset Loop</span>
+                                <span data-i18n="empty.btn_reset">重置队列</span>
                             </button>
                             <button id="btnEmptyViewGrid" class="btn-triage btn-triage-drawer">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                                <span data-i18n="empty.btn_grid">View in Grid</span>
+                                <span data-i18n="empty.btn_grid">查看网格</span>
                             </button>
                         </div>
                     </div>
@@ -3675,19 +3669,19 @@
     </main>
 
     <!-- SIDE DRAWER FOR FAVORITES & DISCARDED (NATIVE <dialog> TOP LAYER) -->
-    <dialog id="triageDrawer" class="triage-drawer" closedby="any" aria-label="Favorites and Discarded Drawer">
+    <dialog id="triageDrawer" class="triage-drawer" closedby="any" aria-label="收藏与已排除风格列表">
         <div class="drawer-header">
             <div class="drawer-tabs">
                 <button id="tabDrawerSaved" class="drawer-tab active">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <span id="drawerSavedTabLabel">Favorites (<span id="drawerSavedCount">0</span>)</span>
+                    <span id="drawerSavedTabLabel">收藏（<span id="drawerSavedCount">0</span>）</span>
                 </button>
                 <button id="tabDrawerDiscarded" class="drawer-tab">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
-                    <span id="drawerDiscardedTabLabel">Discarded (<span id="drawerDiscardedCount">0</span>)</span>
+                    <span id="drawerDiscardedTabLabel">已排除（<span id="drawerDiscardedCount">0</span>）</span>
                 </button>
             </div>
-            <button id="btnDrawerClose" class="drawer-close-btn" title="Close drawer (Esc)" aria-label="Close drawer" data-i18n-title="drawer.close_title">
+            <button id="btnDrawerClose" class="drawer-close-btn" title="关闭列表（Esc）" aria-label="关闭列表" data-i18n-title="drawer.close_title">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
         </div>
@@ -3695,19 +3689,19 @@
             <!-- Saved Section -->
             <div id="drawerSavedSection" style="display: flex; flex-direction: column; gap: 10px;">
                 <div class="drawer-toolbar">
-                    <button id="btnCopyForEOS" class="drawer-action-btn" title="Copy preset names for Canon EOS camera user slots" data-i18n-title="drawer.copy_eos">
+                    <button id="btnCopyForEOS" class="drawer-action-btn" title="复制前三项供 EOS Utility 使用" data-i18n-title="drawer.copy_eos">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                        <span data-i18n="drawer.copy_eos">Copy for EOS Utility (Top 3)</span>
+                        <span data-i18n="drawer.copy_eos">复制前三项供 EOS Utility 使用</span>
                     </button>
-                    <button id="btnExportSavedJSON" class="drawer-action-btn" title="Export your favorites as a JSON file" data-i18n-title="drawer.export_json">
+                    <button id="btnExportSavedJSON" class="drawer-action-btn" title="导出 JSON" data-i18n-title="drawer.export_json">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                        <span data-i18n="drawer.export_json">Export JSON</span>
+                        <span data-i18n="drawer.export_json">导出 JSON</span>
                     </button>
-                    <button id="btnImportSavedJSON" class="drawer-action-btn" title="Import favorites from a JSON file" data-i18n-title="drawer.import_json">
+                    <button id="btnImportSavedJSON" class="drawer-action-btn" title="导入 JSON" data-i18n-title="drawer.import_json">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                        <span data-i18n="drawer.import_json">Import JSON</span>
+                        <span data-i18n="drawer.import_json">导入 JSON</span>
                     </button>
-                    <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display: none;" aria-label="Import favorites JSON file">
+                    <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display: none;" aria-label="导入收藏 JSON 文件">
                 </div>
                 <div class="drawer-list" id="drawerSavedList"></div>
             </div>
@@ -3717,7 +3711,7 @@
                 <div class="drawer-toolbar">
                     <button id="btnRestoreAllDiscarded" class="drawer-action-btn" style="color: var(--accent);">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v6h6"></path><path d="M3 13a9 9 0 1 0 3-7.7L3 8"></path></svg>
-                        <span data-i18n="drawer.restore_all">Restore all discarded</span>
+                        <span data-i18n="drawer.restore_all">恢复全部已排除项</span>
                     </button>
                 </div>
                 <div class="drawer-list" id="drawerDiscardedList"></div>
@@ -3728,13 +3722,13 @@
                 <div class="drawer-donation-info">
                     <span class="drawer-donation-icon"><img src="kofi_symbol.png" alt="Ko-fi" class="kofi-icon-btn"></span>
                     <div class="drawer-donation-texts">
-                        <strong class="drawer-donation-title" data-i18n="drawer.support_title">Support this Catalog</strong>
-                        <span class="drawer-donation-desc" data-i18n="drawer.support_desc">Kept free & maintained by community donations</span>
+                        <strong class="drawer-donation-title" data-i18n="drawer.support_title">支持此目录</strong>
+                        <span class="drawer-donation-desc" data-i18n="drawer.support_desc">项目免费开放，由社区捐助维持</span>
                     </div>
                 </div>
-                <button type="button" class="btn-drawer-donate" popovertarget="donationPopover" title="View donation options">
+                <button type="button" class="btn-drawer-donate" popovertarget="donationPopover" title="查看捐助选项">
                     <img src="kofi_symbol.png" alt="Ko-fi" class="kofi-icon-btn">
-                    <span data-i18n="drawer.support_btn">Support</span>
+                    <span data-i18n="drawer.support_btn">支持作者</span>
                 </button>
             </div>
         </div>
@@ -3743,19 +3737,19 @@
     <!-- SAVE WITH NOTE MODAL IN CAROUSEL -->
     <div id="carouselKeepModal" class="keep-modal-backdrop">
         <div class="keep-modal-box">
-            <h3 style="font-size: 16px; font-weight: 700; color: #fff;" data-i18n="keep_modal.title">Save to Favorites</h3>
-            <p style="font-size: 12px; color: var(--text-muted);" data-i18n="keep_modal.desc">Assign a custom name or notes for your session:</p>
+            <h3 style="font-size: 16px; font-weight: 700; color: #fff;" data-i18n="keep_modal.title">加入收藏</h3>
+            <p style="font-size: 12px; color: var(--text-muted);" data-i18n="keep_modal.desc">为这条收藏添加自定义名称或备注：</p>
             <div style="display: flex; flex-direction: column; gap: 4px;">
-                <label style="font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase;" data-i18n="keep_modal.name_label">Custom Name</label>
+                <label style="font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase;" data-i18n="keep_modal.name_label">自定义名称</label>
                 <input type="text" id="keepModalCustomName" class="keep-input-field">
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px;">
-                <label style="font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase;" data-i18n="keep_modal.notes_label">Notes / Tonal Feel</label>
-                <input type="text" id="keepModalCustomDesc" class="keep-input-field" placeholder="e.g., Warm tones for golden hour portraits..." data-i18n-placeholder="keep_modal.notes_placeholder">
+                <label style="font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase;" data-i18n="keep_modal.notes_label">备注 / 色调感受</label>
+                <input type="text" id="keepModalCustomDesc" class="keep-input-field" placeholder="例如：适合黄金时刻人像的暖色调…" data-i18n-placeholder="keep_modal.notes_placeholder">
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
-                <button id="btnKeepModalCancel" class="btn-triage" style="background: transparent; color: var(--text-muted); border-color: var(--border-color);" data-i18n="keep_modal.cancel_btn">Cancel</button>
-                <button id="btnKeepModalConfirm" class="btn-triage btn-triage-keep" data-i18n="keep_modal.save_btn">Save (Enter)</button>
+                <button id="btnKeepModalCancel" class="btn-triage" style="background: transparent; color: var(--text-muted); border-color: var(--border-color);" data-i18n="keep_modal.cancel_btn">取消</button>
+                <button id="btnKeepModalConfirm" class="btn-triage btn-triage-keep" data-i18n="keep_modal.save_btn">保存（回车）</button>
             </div>
         </div>
     </div>
@@ -3765,14 +3759,14 @@
         <div class="modal-window">
             <div class="modal-header">
                 <div class="modal-title-wrap">
-                    <span id="modalCatBadge" class="badge-cat" data-i18n="modal.category_badge">Category</span>
-                    <span id="modalOriginTag" class="triage-origin-tag" title="Preset origin and source type">LUT</span>
-                    <h2 id="modalPresetTitle" class="modal-title">Preset Name</h2>
-                    <button id="modalStarBtn" class="btn-star" title="Toggle favorite" aria-label="Toggle favorite star" data-i18n-title="modal.star_title" data-i18n-aria="modal.star_title">
+                    <span id="modalCatBadge" class="badge-cat" data-i18n="modal.category_badge">分类</span>
+                    <span id="modalOriginTag" class="triage-origin-tag" title="风格来源与类型">LUT</span>
+                    <h2 id="modalPresetTitle" class="modal-title">风格名称</h2>
+                    <button id="modalStarBtn" class="btn-star" title="切换收藏" aria-label="切换收藏" data-i18n-title="modal.star_title" data-i18n-aria="modal.star_title">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                     </button>
                 </div>
-                <button id="modalCloseBtn" class="modal-close-btn" title="Close (Esc)" aria-label="Close modal dialog" data-i18n-title="modal.close_title" data-i18n-aria="modal.close_title">
+                <button id="modalCloseBtn" class="modal-close-btn" title="关闭（Esc）" aria-label="关闭（Esc）" data-i18n-title="modal.close_title" data-i18n-aria="modal.close_title">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -3780,11 +3774,11 @@
             <div class="modal-body">
                 <div class="modal-viewport-area" id="modalViewport">
                     <canvas id="modalGlCanvas" class="modal-gl-canvas"></canvas>
-                    <div class="viewport-badge-left" data-i18n="carousel.badge_original">ORIGINAL</div>
-                    <div class="viewport-badge-right" id="modalRightBadge">PRESET</div>
-                    <button id="btnModalFit" class="triage-btn-fit" title="Toggle between Fit (full photo) and Fill (crop) (Shortcut: F)" aria-label="Toggle image fit or fill framing" data-i18n-title="carousel.fit_title">
+                    <div class="viewport-badge-left" data-i18n="carousel.badge_original">原图</div>
+                    <div class="viewport-badge-right" id="modalRightBadge">照片风格</div>
+                    <button id="btnModalFit" class="triage-btn-fit" title="在完整照片与填满画面之间切换（快捷键 F）" aria-label="在完整照片与填满画面之间切换" data-i18n-title="carousel.fit_title">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
-                        <span id="modalFitText">Full Photo</span> <kbd>F</kbd>
+                        <span id="modalFitText">完整照片</span> <kbd>F</kbd>
                     </button>
                     <div class="split-curtain-bar" id="modalSplitBar" style="left: 50%;">
                         <div class="split-curtain-handle">↔</div>
@@ -3794,25 +3788,25 @@
                 <div class="modal-sidebar">
                     <div class="meta-section">
                         <div class="meta-field">
-                            <span class="meta-label" data-i18n="modal.look_label">Tonal Profile (Look)</span>
+                            <span class="meta-label" data-i18n="modal.look_label">色调特征</span>
                             <p class="meta-text" id="modalMetaLook">-</p>
                         </div>
                         <div class="meta-field">
-                            <span class="meta-label" data-i18n="modal.best_for_label">Best For</span>
+                            <span class="meta-label" data-i18n="modal.best_for_label">适用场景</span>
                             <p class="meta-text" id="modalMetaBestFor">-</p>
                         </div>
                         <div class="meta-field">
-                            <span class="meta-label" data-i18n="modal.heritage_label">Emulsion / Historical Heritage</span>
+                            <span class="meta-label" data-i18n="modal.heritage_label">胶片原型与沿革</span>
                             <p class="meta-text" id="modalMetaHeritage">-</p>
                         </div>
                         <div class="meta-field">
-                            <span class="meta-label" data-i18n="modal.author_label">Origin / Author</span>
+                            <span class="meta-label" data-i18n="modal.author_label">来源与作者</span>
                             <p class="meta-text" id="modalMetaAuthor">-</p>
                         </div>
                         <div class="meta-field">
-                            <span class="meta-label" data-i18n="modal.intensity_label">Modal Intensity</span>
+                            <span class="meta-label" data-i18n="modal.intensity_label">此窗口的调色强度</span>
                             <div class="intensity-control" style="margin-top: 4px;">
-                                <input type="range" id="modalIntensitySlider" class="intensity-slider" min="0" max="100" value="100" style="width: 100%;" aria-label="Modal inspection grading intensity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                                <input type="range" id="modalIntensitySlider" class="intensity-slider" min="0" max="100" value="100" style="width: 100%;" aria-label="详情预览调色强度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
                                 <span id="modalIntensityVal" class="intensity-val">100%</span>
                             </div>
                         </div>
@@ -3821,15 +3815,15 @@
                     <div class="meta-actions-box">
                         <a id="modalDownloadBtn" href="#" download class="btn-download-modal">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            <span data-i18n="modal.download_btn">Download Camera File</span>
+                            <span data-i18n="modal.download_btn">下载相机文件</span>
                         </a>
                         <div class="modal-nav-row">
-                            <button id="modalPrevBtn" class="modal-nav-btn" aria-label="Previous preset"><kbd>←</kbd> <span data-i18n="modal.prev_btn">Prev</span></button>
-                            <button id="modalNextBtn" class="modal-nav-btn" aria-label="Next preset"><span data-i18n="modal.next_btn">Next</span> <kbd>→</kbd></button>
+                            <button id="modalPrevBtn" class="modal-nav-btn" aria-label="上一项"><kbd>←</kbd> <span data-i18n="modal.prev_btn">上一项</span></button>
+                            <button id="modalNextBtn" class="modal-nav-btn" aria-label="下一项"><span data-i18n="modal.next_btn">下一项</span> <kbd>→</kbd></button>
                         </div>
-                        <button id="modalDonateBtn" class="btn-modal-donate" type="button" popovertarget="donationPopover" title="Support catalog maintenance">
+                        <button id="modalDonateBtn" class="btn-modal-donate" type="button" popovertarget="donationPopover" title="支持目录维护">
                             <img src="kofi_symbol.png" alt="Ko-fi" class="kofi-icon-btn">
-                            <span data-i18n="modal.donate_btn">Support catalog maintenance</span>
+                            <span data-i18n="modal.donate_btn">支持目录维护</span>
                         </button>
                     </div>
                 </div>
@@ -3842,53 +3836,38 @@
         <div class="modal-help-window">
             <div class="modal-help-header">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <span class="guide-badge" style="background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace;">EOS GUIDE</span>
-                    <h2 id="guideTitle" style="font-size: 14px; font-weight: 700; color: var(--text-main);" data-i18n="guide.dialog_title">Guía de Instalación en Cámaras Canon EOS</h2>
+                    <span class="guide-badge" style="background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace;">EOS 指南</span>
+                    <h2 id="guideTitle" style="font-size: 14px; font-weight: 700; color: var(--text-main);" data-i18n="guide.dialog_title">佳能 EOS 相机安装指南</h2>
                 </div>
-                <button class="modal-close-btn" id="btnCloseHelpGuide" type="button" title="Close (Esc)" aria-label="Close guide modal">
+                <button class="modal-close-btn" id="btnCloseHelpGuide" type="button" title="关闭（Esc）" aria-label="关闭使用指南">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
             <div class="modal-help-body">
-                <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 4px;" data-i18n="guide.subtitle">Cómo registrar LUTs 3D y Estilos Nativos en los slots de hardware de tu cámara</p>
+                <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 4px;" data-i18n="guide.subtitle">在受支持的相机上注册原生照片风格或安装 3D LUT</p>
                 <div class="guide-columns">
                     <div class="guide-card is-native">
-                        <div class="guide-card-title" data-i18n="guide.format_native_title">🟣 Estilos Nativos de Canon (.pf3 / .pf2)</div>
-                        <div class="guide-card-tool" data-i18n="guide.format_native_tool">Instalar con: Canon EOS Utility 3</div>
-                        <p style="font-size: 11px; color: var(--text-dim);" data-i18n="guide.format_native_desc">Perfiles analíticos creados en Picture Style Editor (splines 1D, matrices HSL y color selectivo).</p>
-                        <div class="guide-steps" data-i18n="guide.format_native_steps_html">
-                            1. Conecta la cámara por USB (Dial en P/Tv/Av/M, Wi-Fi apagado).<br>
-                            2. Abre EOS Utility 3 → <em>Configuración de la cámara</em> → <em>Registrar archivo de estilo de imagen</em>.<br>
-                            3. Elige Usuario 1, 2 o 3, carga el archivo .pf3/.pf2 y confirma.
-                        </div>
+                        <div class="guide-card-title" data-i18n="guide.format_native_title">🟣 佳能原生照片风格（.pf3 / .pf2）</div>
+                        <div class="guide-card-tool" data-i18n="guide.format_native_tool">用 Canon EOS Utility 3 安装</div>
+                        <p style="font-size: 11px; color: var(--text-dim);" data-i18n="guide.format_native_desc">使用佳能 Picture Style Editor 创建的相机风格（1D 曲线、色彩矩阵与选择性色彩）。</p>
+                        <div class="guide-steps" data-i18n="guide.format_native_steps_html">1. 通过 USB 连接相机，模式设为 P、Tv、Av 或 M，并关闭相机 Wi-Fi。<br>2. 打开 EOS Utility 3，依次进入<em>相机设置</em>和<em>注册照片风格文件</em>。<br>3. 选择用户定义 1、2 或 3，载入 .pf3/.pf2 文件后确认。</div>
                     </div>
                     <div class="guide-card is-lut">
-                        <div class="guide-card-title" data-i18n="guide.format_lut_title">🟢 Emulaciones de Película en LUT (Hald PNG Level 12)</div>
-                        <div class="guide-card-tool" data-i18n="guide.format_lut_tool">Inyectar con: Canon Style Studio</div>
-                        <p style="font-size: 11px; color: var(--text-dim);" data-i18n="guide.format_lut_desc">Mallas volumétricas 3D completas (33³ / 35.937 colores) con emulaciones de película analógica.</p>
-                        <div class="guide-steps" data-i18n="guide.format_lut_steps_html">
-                            1. Cierra EOS Utility por completo.<br>
-                            2. Abre Canon Style Studio → Mantén <em>Base Picture Style</em> en <strong>Neutral</strong>.<br>
-                            3. Pulsa <strong>Add LUT</strong> → selecciona el archivo .png descargado.<br>
-                            4. Pulsa <strong>Send to Camera</strong> → elige ranura (User Def 1-3) → <em>Install independently...</em>
-                        </div>
+                        <div class="guide-card-title" data-i18n="guide.format_lut_title">🟢 胶片模拟 LUT（12 级 Hald PNG）</div>
+                        <div class="guide-card-tool" data-i18n="guide.format_lut_tool">使用 Canon Style Studio（第三方工具）</div>
+                        <p style="font-size: 11px; color: var(--text-dim);" data-i18n="guide.format_lut_desc">完整 3D 色彩映射（33³ / 35,937 色），用于模拟胶片色彩。</p>
+                        <div class="guide-steps" data-i18n="guide.format_lut_steps_html">1. 完全退出 EOS Utility。<br>2. 打开 Canon Style Studio，将<em>基础照片风格</em>保持为<strong>中性（Neutral）</strong>。<br>3. 点击<strong>添加 LUT（Add LUT）</strong>并选中下载的 PNG。<br>4. 点击<strong>发送至相机（Send to Camera）</strong>，选择用户定义槽位 1–3，再选<em>独立安装（Install independently…）</em>。请先确认机型适用，不要把 LUT 当成原生 PF3。</div>
                     </div>
                 </div>
 
                 <div class="guide-golden-box">
                     <div class="guide-golden-title">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                        <span data-i18n="guide.golden_tips_title">Trucos de Oro de Hardware (Validados en M100 y M6 Mark II)</span>
+                        <span data-i18n="guide.golden_tips_title">⚡ 常见安装问题（原项目提供）</span>
                     </div>
-                    <div class="guide-tip-item" data-i18n="guide.tip_disabled_slot_html">
-                        <strong>Error 'Slot style envelope is disabled or inconsistent':</strong> El slot no está inicializado en la cámara. <em>Solución infalible:</em> Abre EOS Utility, carga cualquier .pf3 en esa ranura para que Canon formatee la estructura de memoria, cierra EOS Utility y luego inyecta tu LUT con Canon Style Studio.
-                    </div>
-                    <div class="guide-tip-item" data-i18n="guide.tip_controls_mismatch_html">
-                        <strong>Error 'Slot Basic controls differ':</strong> Los ajustes de Contraste, Saturación, Tono o Umbral no coinciden. <em>Solución:</em> Iguala los 4 deslizadores en el panel lateral de Canon Style Studio a los números que indica el reporte de la cámara.
-                    </div>
-                    <div class="guide-tip-item" data-i18n="guide.tip_camera_settings_html">
-                        <strong>Ajustes de la cámara:</strong> Desactiva Wi-Fi/Bluetooth en el menú de la cámara (llave inglesa) y pon el dial en <strong>P, Tv, Av o M</strong>. En modo Auto o Vídeo el bus de Picture Styles queda bloqueado.
-                    </div>
+                    <div class="guide-tip-item" data-i18n="guide.tip_disabled_slot_html"><strong>槽位未启用或结构不一致（Slot style envelope is disabled or inconsistent）：</strong>可能是对应槽位未初始化。原作者建议先在 EOS Utility 中为该槽位注册一个 .pf3，关闭 EOS Utility 后再尝试安装 LUT。</div>
+                    <div class="guide-tip-item" data-i18n="guide.tip_controls_mismatch_html"><strong>槽位基础控件不匹配（Slot Basic controls differ）：</strong>对比度、饱和度、色调或阈值不一致。将 Canon Style Studio 侧栏四项调节与相机报告对照。</div>
+                    <div class="guide-tip-item" data-i18n="guide.tip_camera_settings_html"><strong>相机设置：</strong>在相机设置菜单关闭 Wi-Fi 和蓝牙，并将模式设为 <strong>P、Tv、Av 或 M</strong>。自动或短片模式可能不支持注册照片风格。</div>
                 </div>
             </div>
         </div>
@@ -4137,7 +4116,7 @@
 
         async function handleUserPhotoFile(file) {
             try {
-                showToast(window.I18N && window.I18N.locale === 'es' ? `Cargando ${file.name}...` : `Loading ${file.name}...`);
+                showToast(window.I18N && window.I18N.locale === 'es' ? `Cargando ${file.name}...` : `正在加载 ${file.name}…`);
                 const res = await RawPreviewExtractor.loadFile(file);
                 const img = new Image();
                 img.onload = () => {
@@ -4189,8 +4168,8 @@
                                     <span class="triage-scene-hint">🔍 Click to enlarge</span>
                                 </div>
                                 <div class="triage-scene-footer">
-                                    <span class="triage-scene-title" title="Your photo: ${file.name}">⭐ Your photo: ${file.name}</span>
-                                    <span class="triage-scene-badge after">PRESET</span>
+                                    <span class="triage-scene-title" title="你的照片：${file.name}">⭐ 你的照片：${file.name}</span>
+                                    <span class="triage-scene-badge after">照片风格</span>
                                 </div>
                             `;
                             const canvas = card.querySelector('.triage-scene-canvas');
@@ -4209,14 +4188,14 @@
                                 activeImageSource = img;
                                 activeImageName = file.name;
                                 setTriageDisplayMode('single');
-                                showToast(window.I18N && window.I18N.locale === 'es' ? `Ampliando tu foto: ${file.name}` : `Enlarging your photo: ${file.name}`);
+                                showToast(window.I18N && window.I18N.locale === 'es' ? `Ampliando tu foto: ${file.name}` : `正在放大你的照片：${file.name}`);
                             });
                             multiSceneData.unshift(customEntry);
                             container.insertBefore(card, container.firstChild);
                         } else if (customEntry) {
                             customEntry.img = img;
                             customEntry.texture = offscreenLutEngine.createImageTexture(img);
-                            customEntry.card.querySelector('.triage-scene-title').innerText = (window.I18N && window.I18N.locale === 'es' ? `⭐ Tu foto: ${file.name}` : `⭐ Your photo: ${file.name}`);
+                            customEntry.card.querySelector('.triage-scene-title').innerText = (window.I18N && window.I18N.locale === 'es' ? `⭐ Tu foto: ${file.name}` : `⭐ 你的照片：${file.name}`);
                         }
                         if (customEntry) {
                             customEntry.canvas.width = 600;
@@ -4227,7 +4206,7 @@
                     if (currentView === 'grid') renderAllVisibleCards();
                     else renderCurrentTriage();
 
-                    showToast(window.I18N && window.I18N.locale === 'es' ? `Foto propia cargada: ${file.name}` : `Custom photo loaded: ${file.name}`);
+                    showToast(window.I18N && window.I18N.locale === 'es' ? `Foto propia cargada: ${file.name}` : `已加载自选照片：${file.name}`);
                 };
                 img.src = res.url;
             } catch (err) {
@@ -4329,17 +4308,17 @@
             }
 
             const isSpanish = window.I18N && window.I18N.locale === 'es';
-            const styleWord = isSpanish ? 'Estilo' : 'Style';
-            const canonStyleWord = isSpanish ? 'Estilo Canon' : 'Canon Style';
+            const styleWord = isSpanish ? 'Estilo' : '风格';
+            const canonStyleWord = isSpanish ? 'Estilo Canon' : '佳能照片风格';
             const label = isLut ?
                 (authorShort ? `LUT · ${authorShort}` : 'LUT') :
                 (authorShort ? `${styleWord} · ${authorShort}` : canonStyleWord);
 
-            const sourcePrefix = isSpanish ? 'Origen' : 'Source';
-            const defaultExtLut = isSpanish ? 'Origen: 3D LUT externo' : 'Source: External 3D LUT';
-            const defaultNatStyle = isSpanish ? 'Origen: Estilo Canon nativo' : 'Source: Native Canon Picture Style';
+            const sourcePrefix = isSpanish ? 'Origen' : '来源';
+            const defaultExtLut = isSpanish ? 'Origen: 3D LUT externo' : '来源：外部 3D LUT';
+            const defaultNatStyle = isSpanish ? 'Origen: Estilo Canon nativo' : '来源：佳能原生照片风格';
             const fullSource = p.source ? `${sourcePrefix}: ${p.source}` : (isLut ? defaultExtLut : defaultNatStyle);
-            const authorDetail = p.author ? ` | ${isSpanish ? 'Autor/Pack' : 'Author/Pack'}: ${p.author}` : '';
+            const authorDetail = p.author ? ` | ${isSpanish ? 'Autor/Pack' : '作者 / 合集'}: ${p.author}` : '';
 
             return {
                 isLut,
@@ -4365,11 +4344,12 @@
                 if (currentCategory !== 'ALL' && p.cat !== currentCategory) return false;
                 if (filterOnlyFavorites && !realFavoritesSet.has(p.id)) return false;
                 if (q) {
-                    const matchName = p.name.toLowerCase().includes(q);
+                    const matchName = [p.name, p.filename, p.catLabel, p.originalSearch].some(value => value && value.toLowerCase().includes(q));
                     const matchLook = p.look.toLowerCase().includes(q);
                     const matchHerit = p.heritage.toLowerCase().includes(q);
                     const matchAuthor = p.author.toLowerCase().includes(q);
-                    if (!matchName && !matchLook && !matchHerit && !matchAuthor) return false;
+                    const matchUsage = p.bestFor.toLowerCase().includes(q);
+                    if (!matchName && !matchLook && !matchHerit && !matchAuthor && !matchUsage) return false;
                 }
                 return true;
             });
@@ -4383,8 +4363,8 @@
             if (filteredPresets.length === 0) {
                 grid.innerHTML = `
                     <div style="grid-column: 1 / -1; padding: 60px 20px; text-align: center; color: var(--text-dim);">
-                        <p style="font-size: 18px; margin-bottom: 8px;">No matching profiles found</p>
-                        <p style="font-size: 13px;">Try adjusting your filters or search query.</p>
+                        <p style="font-size: 18px; margin-bottom: 8px;">没有符合条件的风格</p>
+                        <p style="font-size: 13px;">试试清除筛选条件或更换搜索词。</p>
                     </div>
                 `;
                 return;
@@ -4399,27 +4379,27 @@
                 card.setAttribute('data-index', idx);
                 card.setAttribute('tabindex', idx === 0 ? '0' : '-1');
                 card.setAttribute('role', 'article');
-                card.setAttribute('aria-label', `${p.name}, ${p.catLabel}`);
+                card.setAttribute('aria-label', `${p.name}，${p.catLabel}`);
 
                 const isFav = realFavoritesSet.has(p.id);
                 const catColor = window.CANON_CATEGORIES.find(c => c.id === p.cat)?.color || { border: '#38bdf8', badge: '#0284c7' };
                 const originInfo = getPresetOrigin(p);
                 const isSpanish = window.I18N && window.I18N.locale === 'es';
-                const originBadgeText = originInfo.isLut ? 'LUT' : (isSpanish ? 'Estilo' : 'Style');
+                const originBadgeText = originInfo.isLut ? 'LUT' : (isSpanish ? 'Estilo' : '风格');
                 let dlTitle, dlText;
                 if (originInfo.isLut) {
                     dlTitle = isSpanish
                         ? 'Descargar LUT (.png) — Inyectar con Canon Style Studio'
-                        : 'Download LUT (.png) — Inject with Canon Style Studio';
+                        : '下载 LUT（.png），使用 Canon Style Studio 安装';
                     dlText = 'LUT (.png)';
                 } else {
                     const ext = p.filename.toLowerCase().endsWith('.pf2') ? '.pf2' : '.pf3';
                     dlTitle = isSpanish
                         ? `Descargar Estilo (${ext}) — Instalar con EOS Utility 3`
-                        : `Download Style (${ext}) — Install with EOS Utility 3`;
-                    dlText = isSpanish ? `Estilo (${ext})` : `Style (${ext})`;
+                        : `下载照片风格（${ext}），使用 EOS Utility 3 安装`;
+                    dlText = isSpanish ? `Estilo (${ext})` : `风格（${ext}）`;
                 }
-                const peekTitle = isSpanish ? 'Mantén pulsado o barra espaciadora para ver el original' : 'Hold click or press SPACEBAR to view original';
+                const peekTitle = isSpanish ? 'Mantén pulsado o barra espaciadora para ver el original' : '按住按钮或空格键查看原图';
 
                 card.innerHTML = `
                     <div class="card-header">
@@ -4427,7 +4407,7 @@
                             <span class="badge-cat" style="background: ${catColor.badge}; color: #fff;">${window.I18N ? window.I18N.getCategory(p.cat) : p.catLabel}</span>
                             <span class="badge-origin-tiny ${originInfo.isLut ? 'is-lut' : 'is-native'}" title="${originInfo.title}">${originBadgeText}</span>
                         </div>
-                        <button class="btn-star ${isFav ? 'favorited' : ''}" title="Toggle favorite" data-star-id="${p.id}">
+                        <button class="btn-star ${isFav ? 'favorited' : ''}" title="切换收藏" data-star-id="${p.id}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                         </button>
                     </div>
@@ -4446,7 +4426,7 @@
                         </div>
                     </div>
                     <div class="card-footer">
-                        <div class="preset-name" title="${p.name}">${p.name}</div>
+                        <div class="preset-name" title="${p.originalName === p.name ? p.name : p.name + ' / ' + p.originalName}">${p.name}</div>
                         <div class="preset-look" title="${p.look}">${p.look}</div>
                     </div>
                 `;
@@ -4503,7 +4483,7 @@
                 realFavoritesSet.delete(id);
                 savedPresetsList = savedPresetsList.filter(s => s.id !== id);
                 if (starBtn) starBtn.classList.remove('favorited');
-                showToast(window.I18N && window.I18N.locale === 'es' ? 'Eliminado de favoritos' : 'Removed from favorites');
+                showToast(window.I18N && window.I18N.locale === 'es' ? 'Eliminado de favoritos' : '已取消收藏');
             } else {
                 realFavoritesSet.add(id);
                 discardedIdsSet.delete(id);
@@ -4520,7 +4500,7 @@
                     });
                 }
                 if (starBtn) starBtn.classList.add('favorited');
-                showToast(window.I18N && window.I18N.locale === 'es' ? 'Añadido a favoritos ⭐' : 'Added to favorites ⭐');
+                showToast(window.I18N && window.I18N.locale === 'es' ? 'Añadido a favoritos ⭐' : '已加入收藏 ⭐');
             }
 
             persistAllState();
@@ -4590,7 +4570,7 @@
             isTriageBefore = false;
             updateTriageModeUI();
             renderCurrentTriage();
-            showToast(window.I18N && window.I18N.locale === 'es' ? 'Filtrando carrusel por carpeta' : 'Filtering carousel by folder');
+            showToast(window.I18N && window.I18N.locale === 'es' ? 'Filtrando carrusel por carpeta' : '已按文件夹筛选');
         }
 
         function setTriageFilterMode(mode) {
@@ -4635,7 +4615,7 @@
                     ? (window.I18N ? window.I18N.t('empty.desc_no_favs') : `You have no favorites saved yet.<br>Mark styles with ⭐ in the Grid or Carousel to review them here.`)
                     : (window.I18N && window.I18N.locale === 'es'
                         ? `Has revisado todos los estilos en <b>${folderLabel}</b>.<br>Tienes <b style="color: #f59e0b;">${realFavoritesSet.size}</b> favoritos guardados y <b style="color: #f87171;">${discardedIdsSet.size}</b> descartados.<br><br>Haz clic en "Reiniciar Bucle" para una nueva pasada o cambia de carpeta.`
-                        : `You have reviewed all styles in <b>${folderLabel}</b>.<br>You have <b style="color: #f59e0b;">${realFavoritesSet.size}</b> saved favorites and <b style="color: #f87171;">${discardedIdsSet.size}</b> discarded.<br><br>Click "Reset Loop" for a new pass or switch folders.`);
+                        : `已浏览 <b>${folderLabel}</b> 内的全部风格。<br>已收藏 <b style="color: #f59e0b;">${realFavoritesSet.size}</b> 项，已排除 <b style="color: #f87171;">${discardedIdsSet.size}</b> 项。<br><br>点击「重置队列」再看一轮，或切换文件夹。`);
                 return;
             }
 
@@ -4655,7 +4635,7 @@
 
             const originTag = document.getElementById('triageOriginTag');
             if (originTag) {
-                originTag.innerText = originInfo.isLut ? 'LUT' : (window.I18N && window.I18N.locale === 'es' ? 'Estilo' : 'Style');
+                originTag.innerText = originInfo.isLut ? 'LUT' : (window.I18N && window.I18N.locale === 'es' ? 'Estilo' : '风格');
                 originTag.title = `${originInfo.label} — ${originInfo.title || ''}`;
                 originTag.className = `triage-origin-tag ${originInfo.isLut ? 'is-lut' : 'is-native'}`;
             }
@@ -4680,9 +4660,9 @@
 
             // HUD Metadata
             document.getElementById('hudPresetTitle').innerText = p.name;
-            document.getElementById('hudMetaLook').innerText = p.look || 'No description';
-            document.getElementById('hudMetaBestFor').innerText = p.bestFor || 'General';
-            document.getElementById('hudMetaHeritage').innerText = p.heritage || 'EOS Emulation';
+            document.getElementById('hudMetaLook').innerText = p.look || '暂无描述';
+            document.getElementById('hudMetaBestFor').innerText = p.bestFor || '通用';
+            document.getElementById('hudMetaHeritage').innerText = p.heritage || 'EOS 风格模拟';
 
             // WebGL 2.0 rendering
             if (triageDisplayMode === 'multi') {
@@ -4735,7 +4715,7 @@
                     </div>
                     <div class="triage-scene-footer">
                         <span class="triage-scene-title" title="${sName}: ${sDesc}">${sName}</span>
-                        <span class="triage-scene-badge after">PRESET</span>
+                        <span class="triage-scene-badge after">照片风格</span>
                     </div>
                 `;
 
@@ -4756,7 +4736,7 @@
                 card.addEventListener('click', () => {
                     loadSamplePhoto(sample);
                     setTriageDisplayMode('single');
-                    showToast(window.I18N && window.I18N.locale === 'es' ? `Ampliando: ${sName} (Pulsa G para volver a 11 escenas)` : `Enlarging: ${sName} (Press G to return to 11 scenes)`);
+                    showToast(window.I18N && window.I18N.locale === 'es' ? `Ampliando: ${sName} (Pulsa G para volver a 11 escenas)` : `正在放大：${sName}（按 G 返回 11 张示例）`);
                 });
 
                 container.appendChild(card);
@@ -4790,10 +4770,10 @@
                 if (entry.badge) {
                     if (isTriageBefore) {
                         entry.badge.className = 'triage-scene-badge before';
-                        entry.badge.innerText = 'ORIGINAL';
+                        entry.badge.innerText = '原图';
                     } else {
                         entry.badge.className = 'triage-scene-badge after';
-                        entry.badge.innerText = window.I18N && window.I18N.locale === 'es' ? 'ESTILO' : 'PRESET';
+                        entry.badge.innerText = window.I18N && window.I18N.locale === 'es' ? 'ESTILO' : '照片风格';
                     }
                 }
             } catch (err) {
@@ -4898,8 +4878,8 @@
             persistAllState();
             const isSpanish = window.I18N && window.I18N.locale === 'es';
             showToast(realFavoritesSet.has(p.id)
-                ? (isSpanish ? `✕ Ocultado de la cola (conservado en ⭐ Favoritos): ${p.name}` : `✕ Hidden from loop (kept in ⭐ Favorites): ${p.name}`)
-                : (isSpanish ? `✕ Descartado de la cola: ${p.name}` : `✕ Discarded from loop: ${p.name}`));
+                ? (isSpanish ? `✕ Ocultado de la cola (conservado en ⭐ Favoritos): ${p.name}` : `✕ 已从队列隐藏，收藏仍保留：${p.name}`)
+                : (isSpanish ? `✕ Descartado de la cola: ${p.name}` : `✕ 已从队列排除：${p.name}`));
 
             isTriageBefore = false;
             updateTriageModeUI();
@@ -4926,7 +4906,7 @@
             currentPinnedPresetId = null;
             skippedIdsSet.add(p.id);
             persistAllState();
-            showToast(window.I18N && window.I18N.locale === 'es' ? `↷ Saltado (permanece en la cola): ${p.name}` : `↷ Skipped (remains in loop): ${p.name}`);
+            showToast(window.I18N && window.I18N.locale === 'es' ? `↷ Saltado (permanece en la cola): ${p.name}` : `↷ 已跳过（仍在队列中）：${p.name}`);
 
             isTriageBefore = false;
             updateTriageModeUI();
@@ -4969,7 +4949,7 @@
             }
 
             persistAllState();
-            showToast(window.I18N && window.I18N.locale === 'es' ? `★ Guardado en favoritos: ${finalName}` : `★ Saved to favorites: ${finalName}`);
+            showToast(window.I18N && window.I18N.locale === 'es' ? `★ Guardado en favoritos: ${finalName}` : `★ 已保存到收藏：${finalName}`);
 
             isTriageBefore = false;
             updateTriageModeUI();
@@ -5036,7 +5016,7 @@
             renderCurrentTriage();
             showToast(window.I18N && window.I18N.locale === 'es'
                 ? `🔄 Carrusel reiniciado al inicio (se conservan tus ${countFav} favoritos ⭐).`
-                : `🔄 Carousel reset to start (your ${countFav} favorites ⭐ are preserved).`);
+                : `🔄 已重置筛选队列（保留 ${countFav} 条收藏 ⭐）。`);
         }
 
         function toggleFitMode() {
@@ -5209,7 +5189,7 @@
             updateDrawerLists();
             if (currentView === 'grid') applyFilters();
             else renderCurrentTriage();
-            showToast(window.I18N && window.I18N.locale === 'es' ? 'Eliminado de favoritos' : 'Removed from favorites');
+            showToast(window.I18N && window.I18N.locale === 'es' ? 'Eliminado de favoritos' : '已取消收藏');
         }
 
         function restoreDiscardedItem(id) {
@@ -5217,7 +5197,7 @@
             persistAllState();
             updateDrawerLists();
             if (currentView === 'carousel') renderCurrentTriage();
-            showToast(window.I18N && window.I18N.locale === 'es' ? '↺ Estilo restaurado a la cola' : '↺ Preset restored to loop');
+            showToast(window.I18N && window.I18N.locale === 'es' ? '↺ Estilo restaurado a la cola' : '↺ 已恢复到筛选队列');
         }
 
         function restoreAllDiscarded() {
@@ -5231,15 +5211,15 @@
 
         function copySavedForEOS() {
             if (savedPresetsList.length === 0) {
-                alert('You have not saved any styles yet.');
+                alert('你还没有收藏任何风格。');
                 return;
             }
-            let text = "=== CANON EOS STYLE MAPPING (TOP 3) ===\n";
+            let text = "=== 佳能 EOS 照片风格槽位（前三项） ===\n";
             savedPresetsList.slice(0, 3).forEach((s, idx) => {
                 const p = window.CANON_PRESETS.find(x => x.id === s.id);
                 const isLut = p ? (!!p.isLut || (p.source && (p.source.includes('source_luts') || p.source.endsWith('.png') || p.source.endsWith('.cube')))) : s.filename.toLowerCase().endsWith('.png');
-                const toolInfo = isLut ? 'Canon Style Studio (Inyectar LUT PNG)' : 'EOS Utility 3 (Registrar .pf3/.pf2)';
-                text += `Slot ${idx+1} [User Def. ${idx+1}]: ${s.filename} --> Herramienta: ${toolInfo} [${s.custom_name}]\n`;
+                const toolInfo = isLut ? 'Canon Style Studio（安装 PNG LUT）' : 'EOS Utility 3（注册 .pf3/.pf2）';
+                text += `槽位 ${idx+1}［用户定义 ${idx+1}］: ${s.filename} → 工具： ${toolInfo} [${s.custom_name}]\n`;
             });
             navigator.clipboard.writeText(text).then(() => {
                 showToast(window.I18N ? window.I18N.t('toasts.copied_eos') : 'Copied top presets for EOS Utility!');
@@ -5556,7 +5536,7 @@
 
             const modalRightBadge = document.getElementById('modalRightBadge');
             if (modalRightBadge) {
-                modalRightBadge.innerText = window.I18N && window.I18N.locale === 'es' ? 'ESTILO' : 'PRESET';
+                modalRightBadge.innerText = window.I18N && window.I18N.locale === 'es' ? 'ESTILO' : '照片风格';
             }
 
             const catColor = window.CANON_CATEGORIES.find(c => c.id === p.cat)?.color || { badge: '#0284c7' };
@@ -5574,12 +5554,12 @@
             const dlSpan = dlBtn.querySelector('span');
             const isSpanish = window.I18N && window.I18N.locale === 'es';
             if (originInfo.isLut) {
-                if (dlSpan) dlSpan.innerText = isSpanish ? 'Descargar LUT (.png) — Canon Style Studio' : 'Download LUT (.png) — Canon Style Studio';
-                dlBtn.title = isSpanish ? 'Descargar Hald PNG Level 12 para inyectar con Canon Style Studio' : 'Download Level 12 Hald PNG to inject with Canon Style Studio';
+                if (dlSpan) dlSpan.innerText = isSpanish ? 'Descargar LUT (.png) — Canon Style Studio' : '下载 LUT（.png） · Canon Style Studio';
+                dlBtn.title = isSpanish ? 'Descargar Hald PNG Level 12 para inyectar con Canon Style Studio' : '下载 12 级 Hald PNG，使用 Canon Style Studio 安装';
             } else {
                 const ext = p.filename.toLowerCase().endsWith('.pf2') ? '.pf2' : '.pf3';
-                if (dlSpan) dlSpan.innerText = isSpanish ? `Descargar Estilo (${ext}) — EOS Utility 3` : `Download Style (${ext}) — EOS Utility 3`;
-                dlBtn.title = isSpanish ? `Descargar Picture Style auténtico (${ext}) para registrar con EOS Utility 3` : `Download authentic Picture Style (${ext}) to register with EOS Utility 3`;
+                if (dlSpan) dlSpan.innerText = isSpanish ? `Descargar Estilo (${ext}) — EOS Utility 3` : `下载照片风格（${ext}） · EOS Utility 3`;
+                dlBtn.title = isSpanish ? `Descargar Picture Style auténtico (${ext}) para registrar con EOS Utility 3` : `下载原生照片风格（${ext}），通过 EOS Utility 3 注册`;
             }
 
             const starBtn = document.getElementById('modalStarBtn');
