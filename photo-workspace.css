@@ -344,10 +344,10 @@ html { overflow-y: scroll; }
 
 .edit-tabs {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:4px; padding:4px; background:var(--field); border:1px solid var(--edge); border-radius:9px;
+  gap:4px; padding:4px; background:var(--control); border:1px solid var(--line); border-radius:9px;
 }
 .edit-tabs button { min-width:0; min-height:36px; padding:4px 1px; font-size:13px; border-color:transparent; background:transparent; color:var(--muted); }
-.edit-tabs button[aria-selected=true] { color:var(--ink); background:var(--panel-2, #2a2d31); border-color:var(--edge); }
+.edit-tabs button[aria-selected=true] { color:var(--accent-text); background:var(--hover); border-color:var(--line); }
 .edit-panel,.strength-row { display:grid; gap:4px; }
 .strength-row { margin-bottom:8px; }
 .edit-panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; min-height:38px; }
