@@ -606,4 +606,3 @@
 | `TensionGreen4.png` | Pat David 与开源社区（开源胶片模拟合集） | `07_Creative_and_Artistic/TensionGreen4.png` | **色调：**中间调与阴影泛病态微绿，肤色降饱和，制造心理不安。<br>**适合：**悬疑叙事、心理剧情、废弃走廊和惊悚电影。<br>**来源：**灵感来自《黑客帝国》《搏击俱乐部》等 20 世纪 90 年代末惊悚片的偏绿色调。 |
 | `Vintage.png` | Pat David 与开源社区（开源胶片模拟合集） | `07_Creative_and_Artistic/Vintage.png` | **色调：**现代调色，曲线经过数学平衡（复古色调）。<br>**适合：**杂志时装、现代生活照、社交媒体内容和设计造型册。<br>**来源：**立陶宛维尔纽斯 Pixelmator Team 的色彩团队为 Pixelmator Pro 设计。 |
 | `Warm.png` | Pat David 与开源社区（开源胶片模拟合集） | `07_Creative_and_Artistic/Warm.png` | **色调：**电影式 S 形曲线，肤色偏暖，层次分离带胶片感。<br>**适合：**叙事视频和电影感纪实人像。<br>**来源：**单反影视创作社群的自定义照片风格（2009–2015 年）。 |
-

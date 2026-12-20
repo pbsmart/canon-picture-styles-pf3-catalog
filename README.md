@@ -69,4 +69,3 @@ python -m http.server 8080
 简体中文版基于 [MercuryDCD 原项目](https://github.com/MercuryDCD/canon-picture-styles-pf3-catalog)。保留原作者署名、预设原始文件名、原始文件及 [MIT 许可证文本](LICENSE)。目录中涉及第三方作品时，其来源、使用和再分发条件以各原作者或发行方的条款为准；本项目不代表佳能或胶片品牌。
 
 感谢 MercuryDCD、Thomas Fransson、Vision Wrangler、Kevin Wang、Martin Beek、Similaar、LvClFER 和参与整理的摄影社区。若要支持原项目，可访问 [Ko-fi](https://ko-fi.com/dcorral) 或 [GitHub Sponsors](https://github.com/sponsors/MercuryDCD)。
-
