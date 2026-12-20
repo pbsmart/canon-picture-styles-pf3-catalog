@@ -3342,12 +3342,12 @@
             <!-- Visual Sample Photo Picker -->
             <div class="visual-photo-dropdown-wrap" id="photoDropdownWrap">
                 <button class="photo-picker-trigger" id="photoPickerTrigger" popovertarget="photoPickerMenu" type="button" title="选择示例照片" aria-haspopup="dialog" aria-expanded="false" aria-controls="photoPickerMenu" aria-label="选择示例照片" data-i18n-title="header.sample_photo_title" data-i18n-aria="header.sample_photo_title">
-                    <img id="activePhotoThumb" class="active-photo-preview" src="samples/01_portrait_skin.jpg" alt="Active photo preview">
+                    <img id="activePhotoThumb" class="active-photo-preview" src="samples/01_portrait_skin.jpg" alt="当前照片预览">
                     <span class="dropdown-arrow">▾</span>
                 </button>
 
                 <!-- Visual dropdown menu -->
-                <div class="photo-picker-menu" id="photoPickerMenu" popover="auto" role="region" aria-label="Sample photo gallery">
+                <div class="photo-picker-menu" id="photoPickerMenu" popover="auto" role="region" aria-label="示例照片图库">
                     <div class="photo-picker-header" data-i18n="header.sample_photo_header">示例照片</div>
                     <div class="photo-thumbs-grid" id="photoThumbsGrid"></div>
                 </div>
@@ -5684,7 +5684,7 @@
                 const card = document.createElement('div');
                 card.className = `photo-thumb-card ${idx === 0 ? 'active' : ''}`;
                 card.setAttribute('data-sample-id', s.id);
-                card.innerHTML = `<img src="${s.file}" alt="Sample">`;
+                card.innerHTML = `<img src="${s.file}" alt="${window.I18N.getSample(s.id)?.name || s.name}">`;
                 card.addEventListener('click', () => {
                     loadSamplePhoto(s);
                     closePhotoPicker();
@@ -5694,8 +5694,8 @@
 
             const uploadCard = document.createElement('div');
             uploadCard.className = 'photo-thumb-upload';
-            uploadCard.title = 'Upload your own photo (.CR3 / .CR2 / JPG / PNG)';
-            uploadCard.innerHTML = `<span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span><span class="label">Upload</span>`;
+            uploadCard.title = '上传自己的照片（.CR3 / .CR2 / JPG / PNG）';
+            uploadCard.innerHTML = `<span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span><span class="label">上传</span>`;
             uploadCard.addEventListener('click', () => {
                 if (fileInput) fileInput.click();
                 closePhotoPicker();
