@@ -30,6 +30,15 @@
     more: $('gridMore'), count: $('gridCount'), notice: $('gridNotice'),
     presets: Array.from(styles.values()), assetUrl: localAsset, onPick: pickGridStyle
   });
+  const stylePicker = window.createStudioSelect($('styleSelect'), {
+    searchable: true, label: '照片风格', searchText: '搜索风格，如 Portra',
+    keywords: id => {
+      const p = styles.get(id);
+      return p ? [p.originalName, p.catLabel, p.author].join(' ') : '';
+    }
+  });
+  window.createStudioSelect($('gridCategory'), { label: '风格分类' });
+  window.createStudioSelect($('exportSize'), { label: '导出尺寸' });
 
   function showMode(next, fromGrid = false) {
     if (!current || opening || exporting) return;
@@ -63,7 +72,6 @@
     if (settings.styleId !== id) {
       settings.styleId = id;
       settings.strength = 100;
-      $('styleSearch').value = '';
       clearDownload();
       renderControls();
       renderStyleList();
@@ -168,7 +176,7 @@
   function renderLibrary() {
     for (const url of thumbUrls) URL.revokeObjectURL(url);
     thumbUrls = [];
-    $('photoCount').textContent = rows.length ? String(rows.length) : '';
+    $('photoCount').textContent = rows.length ? rows.length + ' 张' : '';
     $('photoLibrary').replaceChildren(...rows.map(row => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -193,22 +201,19 @@
   }
 
   function renderStyleList() {
-    const query = $('styleSearch').value.trim().toLocaleLowerCase();
-    const items = [new Option('原色 · 不套风格', '')];
-    let includesActive = settings.styleId === '';
-    for (const [group, presets] of groups) {
-      const optgroup = document.createElement('optgroup');
-      optgroup.label = group;
-      for (const item of presets) {
-        if (query && ![item.name, item.originalName, item.catLabel, item.author].join(' ').toLocaleLowerCase().includes(query)) continue;
-        optgroup.append(new Option(item.name, item.id));
-        includesActive ||= item.id === settings.styleId;
+    const source = $('styleSelect');
+    if (!source.options.length) {
+      const items = [new Option('原色 · 不套风格', '')];
+      for (const [group, presets] of groups) {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = group;
+        for (const item of presets) optgroup.append(new Option(item.name, item.id));
+        items.push(optgroup);
       }
-      if (optgroup.children.length) items.push(optgroup);
+      source.replaceChildren(...items);
     }
-    if (!includesActive) items.push(new Option(styles.get(settings.styleId)?.name + '（当前）', settings.styleId));
-    $('styleSelect').replaceChildren(...items);
-    $('styleSelect').value = settings.styleId;
+    source.value = settings.styleId;
+    stylePicker.sync();
   }
 
   function localAsset(path) {
@@ -230,7 +235,10 @@
 
   function renderControls() {
     for (const key of controls) {
-      $(key).value = settings[key];
+      const input = $(key);
+      input.value = settings[key];
+      const progress = 100 * (settings[key] - Number(input.min)) / (Number(input.max) - Number(input.min));
+      input.style.setProperty('--range-progress', progress + '%');
       const output = $(key + 'Value');
       if (output) output.textContent = (key === 'strength' ? settings[key] + '%' : (settings[key] > 0 ? '+' : '') + settings[key]);
     }
@@ -251,7 +259,7 @@
     $('importEmpty').disabled = importing || exporting;
     $('importPhotos').disabled = importing || exporting;
     for (const key of controls) $(key).disabled = !current || opening || exporting;
-    $('compareToggle').disabled = !current || opening || exporting;
+    $('compareToggle').disabled = $('editBack').disabled = !current || opening || exporting;
     $('resetAdjustments').disabled = !current || opening || exporting;
   }
 
@@ -347,7 +355,6 @@
       settings = sanitize(stored || record.settings);
       $('photoName').textContent = record.name;
       $('photoDimensions').textContent = source.naturalWidth + ' × ' + source.naturalHeight + ' 像素' + (decoded.raw ? ' · RAW 内嵌预览' : '');
-      $('styleSearch').value = '';
       lastGridStyle = undefined;
       browseScroll = 0;
       $('workspace').hidden = false;
@@ -495,7 +502,7 @@
   });
   $('browseMode').addEventListener('click', () => showMode('browse'));
   $('editMode').addEventListener('click', () => showMode('edit'));
-  $('styleSearch').addEventListener('input', renderStyleList);
+  $('editBack').addEventListener('click', () => showMode('browse'));
   $('styleSelect').addEventListener('change', () => {
     settings.styleId = $('styleSelect').value;
     clearDownload();
@@ -518,7 +525,6 @@
   });
   $('resetAdjustments').addEventListener('click', () => {
     settings = { ...defaults };
-    $('styleSearch').value = '';
     clearDownload();
     renderControls();
     renderStyleList();
@@ -528,10 +534,29 @@
   $('exportSize').addEventListener('change', clearDownload);
   $('exportPng').addEventListener('click', () => void exportPhoto('image/png'));
   $('exportJpeg').addEventListener('click', () => void exportPhoto('image/jpeg'));
+  const deleteDialog = $('deleteDialog');
+  deleteDialog.addEventListener('click', event => {
+    if (event.target === deleteDialog) deleteDialog.close('cancel');
+  });
+  function confirmRemoval(name) {
+    $('deleteName').textContent = '「' + name + '」';
+    deleteDialog.returnValue = 'cancel';
+    return new Promise(resolve => {
+      const done = () => resolve(deleteDialog.returnValue === 'remove');
+      deleteDialog.addEventListener('close', done, { once: true });
+      try {
+        deleteDialog.showModal();
+      } catch (error) {
+        deleteDialog.removeEventListener('close', done);
+        notice('当前窗口无法打开删除确认。请刷新页面后重试。', true);
+        resolve(false);
+      }
+    });
+  }
   $('deletePhoto').addEventListener('click', async () => {
     if (!current || opening || importing || exporting) return;
     const id = current.id;
-    if (!confirm('从此浏览器的照片库移除「' + current.name + '」？不会删除设备上的原文件。')) return;
+    if (!(await confirmRemoval(current.name)) || current?.id !== id) return;
     opening = true;
     syncDisabled();
     try {

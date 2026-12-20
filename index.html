@@ -7,44 +7,45 @@
   <meta name="description" content="为佳能 EOS 照片调色。照片与编辑记录仅保存在此浏览器。">
   <title>EOS 照片调色台</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="photo-workspace.css?v=2">
+  <link rel="stylesheet" href="photo-workspace.css?v=studio-1">
   <script defer src="lut_engine.js?v=workspace-1"></script>
   <script defer src="presets_data.js"></script>
   <script defer src="catalog-zh.js"></script>
   <script defer src="photo-library.js?v=1"></script>
   <script defer src="style-grid.js?v=1"></script>
-  <script defer src="photo-workspace.js?v=2"></script>
+  <script defer src="studio-controls.js?v=1"></script>
+  <script defer src="photo-workspace.js?v=studio-1"></script>
 </head>
 <body>
   <header class="mast">
-    <div><span class="eyebrow">EOS / 照片工具</span><h1>照片调色台</h1></div>
-    <div class="head-actions"><span class="private-tag">仅保存在本机</span><button type="button" class="primary" id="importTop">导入照片</button></div>
+    <div class="studio-brand"><span class="studio-brand-mark"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 3v4m8-4v4"/><circle cx="12" cy="12" r="3.2"/></svg></span><div><span class="eyebrow">EOS PHOTO STUDIO</span><h1>照片调色台</h1></div></div>
+    <div class="head-actions"><span class="private-tag"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2"/></svg>仅保存在本机</span><button type="button" class="primary" id="importTop"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>导入照片</button></div>
     <input id="importPhotos" type="file" accept=".jpg,.jpeg,.png,.webp,.cr3,.cr2,.crw" multiple hidden>
   </header>
   <main>
     <p class="notice" id="notice" role="status">正在打开本机照片库…</p>
     <section id="emptyState" class="empty" aria-labelledby="emptyTitle">
-      <p class="eyebrow">01 / 导入照片</p>
+      <span class="file-drop-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l5-5 3 3 2-2 6 6"/><circle cx="15.5" cy="8.6" r="1"/></svg></span><p class="eyebrow">START WITH YOUR PHOTO</p>
       <h2 id="emptyTitle">从自己的照片开始</h2>
       <p>点选或拖入照片。本机照片库会保留原图和调色参数，下次打开可以继续。</p>
-      <button type="button" class="primary" id="importEmpty">选择照片</button>
+      <button type="button" class="primary" id="importEmpty"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>选择照片</button>
       <p class="fine">JPG、PNG、WebP · 佳能 RAW 使用文件内嵌预览</p>
     </section>
     <div id="workspace" hidden>
       <section class="library-strip" aria-label="本机照片库">
-        <div class="library-head"><div><h2 id="photoName">照片</h2><p class="fine" id="photoDimensions"></p></div><div class="library-meta"><span id="photoCount"></span><button type="button" id="deletePhoto">从照片库移除</button></div></div>
+        <div class="library-head"><div><h2 id="photoName">照片</h2><p class="fine" id="photoDimensions"></p></div><div class="library-meta"><span id="photoCount"></span><button type="button" class="quiet" id="deletePhoto">移除照片</button></div></div>
         <div id="photoLibrary" class="photo-library" aria-label="已导入照片"></div>
       </section>
       <nav id="workspaceModes" class="workspace-modes" aria-label="工作区视图">
-        <button type="button" id="browseMode" aria-controls="browsePane" aria-pressed="true">网格预览</button>
-        <button type="button" id="editMode" aria-controls="editorPane" aria-pressed="false">大图精调</button>
+        <button type="button" id="browseMode" aria-controls="browsePane" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>网格预览</button>
+        <button type="button" id="editMode" aria-controls="editorPane" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 3v6m8 0v6m-6 0v6"/></svg>大图精调</button>
       </nav>
       <section id="browsePane" aria-labelledby="gridTitle">
         <div class="browse-head">
           <div><h2 id="gridTitle">同一张照片，多种风格</h2><p class="fine">缩略图以 100% 风格强度对比，点选后可精调。</p></div>
           <div class="browse-filters">
             <input type="search" id="gridSearch" placeholder="搜索风格，例如 Portra" aria-label="在网格中搜索风格">
-            <select id="gridCategory" aria-label="风格分类"></select>
+            <select id="gridCategory" aria-label="风格分类" hidden tabindex="-1" aria-hidden="true"></select>
             <span class="fine" id="gridCount" aria-live="polite"></span>
           </div>
         </div>
@@ -54,7 +55,7 @@
       </section>
       <div id="editorPane" class="workspace" hidden>
       <section class="view" aria-label="照片预览">
-        <div class="view-head"><h2>调色预览</h2><button type="button" id="compareToggle" aria-pressed="false">前后对比</button></div>
+        <div class="view-head"><button type="button" id="editBack" class="quiet"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>返回网格</button><button type="button" id="compareToggle" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/></svg>前后对比</button></div>
         <div class="image-area" id="imageArea">
           <canvas id="previewCanvas" aria-label="当前照片的调色预览"></canvas>
           <div class="split-labels" id="splitLabels" hidden><span>原图</span><span>调色</span></div>
@@ -62,14 +63,13 @@
         <div class="split-control" id="splitControl" hidden><label for="split">对比分割位置</label><input id="split" type="range" min="0" max="100" value="50"></div>
       </section>
       <section class="sidebar" aria-label="风格和导出">
-        <p class="eyebrow">02 / 调色</p>
+        <p class="eyebrow">01 / LOOK</p>
         <h2>照片风格</h2>
-        <input id="styleSearch" type="search" placeholder="查找风格，如 Portra" aria-label="搜索照片风格">
-        <label class="field-label" for="styleSelect">选择风格</label>
-        <select id="styleSelect" aria-label="照片风格"></select>
+        <select id="styleSelect" aria-label="照片风格" hidden tabindex="-1" aria-hidden="true"></select>
         <p id="styleNote" class="fine style-note"></p>
         <a id="cameraStyle" class="text-link" hidden download>下载相机风格文件</a>
         <div class="sliders">
+          <p class="eyebrow">02 / ADJUST</p>
           <label for="strength">风格强度 <output for="strength" id="strengthValue">100%</output></label>
           <input id="strength" type="range" min="0" max="100" value="100">
           <label for="exposure">曝光 <output for="exposure" id="exposureValue">0</output></label>
@@ -81,10 +81,10 @@
           <button type="button" id="resetAdjustments">恢复原图设置</button>
         </div>
         <div class="output">
-          <p class="eyebrow">03 / 导出</p>
-          <label class="field-label" for="exportSize">导出尺寸</label>
-          <select id="exportSize"><option value="2048">分享尺寸 · 长边最多 2048 像素</option><option value="original">按解码尺寸导出</option></select>
-          <div class="output-buttons"><button type="button" id="exportPng" class="primary">导出 PNG</button><button type="button" id="exportJpeg">导出 JPG</button></div>
+          <p class="eyebrow">03 / EXPORT</p>
+          <span class="field-label" id="exportSizeLabel">导出尺寸</span>
+          <select id="exportSize" aria-labelledby="exportSizeLabel" aria-label="导出尺寸" hidden tabindex="-1" aria-hidden="true"><option value="2048">分享尺寸 · 长边最多 2048 像素</option><option value="original">按解码尺寸导出</option></select>
+          <div class="output-buttons"><button type="button" id="exportPng" class="primary"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3"/></svg>导出 PNG</button><button type="button" id="exportJpeg">导出 JPG</button></div>
           <a id="downloadFallback" class="text-link" hidden>下载生成好的照片</a>
           <p id="exportStatus" class="fine" role="status"></p>
         </div>
@@ -93,5 +93,13 @@
     </div>
     <footer>非佳能官方工具 · 照片不上传，也不跨设备同步。清除浏览器网站数据会移除本机照片库。</footer>
   </main>
+  <dialog class="ui-dialog" id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteDescription">
+    <form method="dialog" class="ui-dialog-inner">
+      <p class="eyebrow">本机照片库</p>
+      <h2 id="deleteTitle">移除这张照片？</h2>
+      <p id="deleteDescription"><strong id="deleteName"></strong>将从此浏览器的照片库移除。设备上的原文件不会删除。</p>
+      <div class="ui-dialog-actions"><button value="cancel" autofocus>取消</button><button value="remove" class="danger">确认移除</button></div>
+    </form>
+  </dialog>
 </body>
 </html>
