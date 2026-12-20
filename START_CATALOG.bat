@@ -1,20 +1,16 @@
 @echo off
 chcp 65001 >nul
-title Canon Picture Styles - Interactive Catalog
+title 佳能照片风格目录
 cd /d "%~dp0"
 
-echo =====================================================================
-echo   Starting Canon Picture Styles Visual Catalog (550 Presets)...
-echo =====================================================================
-echo.
-echo   Opening http://localhost:8080/index.html in your browser...
-echo   Press Ctrl+C in this window to stop the local server.
-echo.
-
-start "" "http://localhost:8080/index.html"
-python -m http.server 8080 --directory "%~dp0."
-if %errorlevel% neq 0 (
-    echo [!] Error starting HTTP server. Opening index.html directly...
-    start "" "index.html"
+where python >nul 2>nul
+if errorlevel 1 (
+    echo 未找到 Python，请先安装 Python，或使用 GitHub Pages 在线版。
+    pause
+    exit /b 1
 )
-pause
+
+echo 打开浏览器，访问 http://localhost:8080/
+echo 在此窗口按 Ctrl+C 停止本地服务。
+python -m http.server 8080
+if errorlevel 1 pause
