@@ -22,6 +22,56 @@
   let saving = false;
   const pending = new Map();
   const db = window.PhotoLibrary;
+  let mode = 'browse';
+  let browseScroll = 0;
+  let lastGridStyle;
+  const gallery = window.createStyleGrid({
+    cards: $('styleGrid'), search: $('gridSearch'), category: $('gridCategory'),
+    more: $('gridMore'), count: $('gridCount'), notice: $('gridNotice'),
+    presets: Array.from(styles.values()), assetUrl: localAsset, onPick: pickGridStyle
+  });
+
+  function showMode(next, fromGrid = false) {
+    if (!current || opening || exporting) return;
+    const before = mode;
+    if (before === 'browse' && next === 'edit') browseScroll = window.scrollY;
+    mode = next;
+    $('browseMode').setAttribute('aria-pressed', String(mode === 'browse'));
+    $('editMode').setAttribute('aria-pressed', String(mode === 'edit'));
+    $('browsePane').hidden = mode !== 'browse';
+    $('editorPane').hidden = mode !== 'edit';
+    gallery.setPhoto(current.id, preview, settings);
+    gallery.setVisible(mode === 'browse');
+    if (mode === 'edit') {
+      render();
+      if (before !== mode) $('workspaceModes').scrollIntoView({ block: 'start' });
+      if (fromGrid) $('editMode').focus({ preventScroll: true });
+    } else if (before !== mode) {
+      requestAnimationFrame(() => {
+        window.scrollTo(0, browseScroll);
+        if (lastGridStyle !== undefined) {
+          const chosen = Array.from($('styleGrid').children).find(card => card.dataset.styleId === lastGridStyle);
+          chosen?.focus({ preventScroll: true });
+        }
+      });
+    }
+  }
+
+  function pickGridStyle(id) {
+    if (!current || opening || importing || exporting) return;
+    lastGridStyle = id;
+    if (settings.styleId !== id) {
+      settings.styleId = id;
+      settings.strength = 100;
+      $('styleSearch').value = '';
+      clearDownload();
+      renderControls();
+      renderStyleList();
+      flushSettings();
+      void selectStyle();
+    }
+    showMode('edit', true);
+  }
 
   function notice(message = '', error = false) {
     $('notice').textContent = message;
@@ -196,6 +246,7 @@
     $('styleSelect').disabled = !current || importing || opening || exporting;
     $('exportSize').disabled = exporting;
     $('deletePhoto').disabled = !current || importing || opening || exporting;
+    $('browseMode').disabled = $('editMode').disabled = !current || importing || opening || exporting;
     $('importTop').disabled = importing || exporting;
     $('importEmpty').disabled = importing || exporting;
     $('importPhotos').disabled = importing || exporting;
@@ -256,6 +307,11 @@
   function blank() {
     ++styleRevision;
     current = source = preview = null;
+    gallery.setVisible(false);
+    gallery.setPhoto(null, null, defaults);
+    mode = 'browse';
+    browseScroll = 0;
+    lastGridStyle = undefined;
     if (glEngine.gl && glEngine.imageTexture) {
       glEngine.gl.deleteTexture(glEngine.imageTexture);
       glEngine.imageTexture = glEngine.currentImage = null;
@@ -292,6 +348,8 @@
       $('photoName').textContent = record.name;
       $('photoDimensions').textContent = source.naturalWidth + ' × ' + source.naturalHeight + ' 像素' + (decoded.raw ? ' · RAW 内嵌预览' : '');
       $('styleSearch').value = '';
+      lastGridStyle = undefined;
+      browseScroll = 0;
       $('workspace').hidden = false;
       $('emptyState').hidden = true;
       notice();
@@ -299,6 +357,12 @@
       renderControls();
       renderStyleList();
       renderLibrary();
+      $('browseMode').setAttribute('aria-pressed', String(mode === 'browse'));
+      $('editMode').setAttribute('aria-pressed', String(mode === 'edit'));
+      $('browsePane').hidden = mode !== 'browse';
+      $('editorPane').hidden = mode !== 'edit';
+      gallery.setPhoto(record.id, preview, settings);
+      gallery.setVisible(mode === 'browse');
       void selectStyle();
       try {
         await db.setActive(record.id);
@@ -345,7 +409,11 @@
         }
       }
       rows = await db.list();
-      if (first) await openPhoto(first.id, firstDecoded);
+      if (first) {
+        mode = 'browse';
+        await openPhoto(first.id, firstDecoded);
+        $('workspaceModes').scrollIntoView({ block: 'start' });
+      }
       renderLibrary();
       if (rejected.length) notice('导入 ' + count + ' 张；未导入：' + rejected.join('、'), true);
       else if (count) notice('已导入 ' + count + ' 张照片并保存在此浏览器。');
@@ -425,6 +493,8 @@
     $('emptyState').classList.remove('dragging');
     void importFiles(Array.from(event.dataTransfer?.files || []));
   });
+  $('browseMode').addEventListener('click', () => showMode('browse'));
+  $('editMode').addEventListener('click', () => showMode('edit'));
   $('styleSearch').addEventListener('input', renderStyleList);
   $('styleSelect').addEventListener('change', () => {
     settings.styleId = $('styleSelect').value;
