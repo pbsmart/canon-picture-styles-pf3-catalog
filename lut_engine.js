@@ -42,7 +42,7 @@ class LutEngine {
         this.sourceRegion = [0, 0, 1, 1];
         // Capture the registered modules for this program; later registrations
         // cannot change the interface of an already linked program.
-        this.shaderModules = [window.PhotoTonalShader, window.PhotoMaskShader].filter(Boolean);
+        this.shaderModules = [window.PhotoPortraitShader, window.PhotoTonalShader, window.PhotoMaskShader].filter(Boolean);
         this.splitPos = 0.5;
         this.splitEnabled = false;
         this.currentImage = null;
@@ -259,6 +259,7 @@ class LutEngine {
 
             vec3 sourceColor = baseColor.rgb;
             if (any(greaterThan(u_denoise, vec2(0.0)))) sourceColor = denoiseSource(baseColor);
+            ${this.shaderModules.map(module => module.applySourceGLSL || "").join("\n")}
 
             // Precise mapping to the center of the 33x33x33 volume cells
             float lutSize = 33.0;

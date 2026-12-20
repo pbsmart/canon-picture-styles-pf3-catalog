@@ -7,20 +7,31 @@
   <meta name="description" content="为佳能 EOS 照片调色。照片与编辑记录仅保存在此浏览器。">
   <title>EOS 照片调色台</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="photo-workspace.css?v=pro-1">
+  <link rel="stylesheet" href="photo-workspace.css?v=studio-2">
   <link rel="stylesheet" href="pro-tonal.css?v=1">
   <link rel="stylesheet" href="pro-masks.css?v=1">
   <link rel="stylesheet" href="pro-framing.css?v=1">
+  <link rel="stylesheet" href="portrait-tools.css?v=1">
+  <link rel="stylesheet" href="photo-workflow.css?v=1">
+  <link rel="stylesheet" href="photo-cube.css?v=1">
+  <link rel="stylesheet" href="photo-optics.css?v=1">
   <script defer src="pro-tonal.js?v=1"></script>
-  <script defer src="pro-masks.js?v=1"></script>
+  <script defer src="pro-masks.js?v=2"></script>
   <script defer src="pro-framing.js?v=1"></script>
-  <script defer src="lut_engine.js?v=pro-1"></script>
+  <script defer src="photo-vision.js?v=1"></script>
+  <script defer src="portrait-render.js?v=1"></script>
+  <script defer src="portrait-tools.js?v=1"></script>
+  <script defer src="photo-optics.js?v=1"></script>
+  <script defer src="photo-cube.js?v=1"></script>
+  <script defer src="photo-workflow.js?v=1"></script>
+  <script defer src="photo-output.js?v=1"></script>
+  <script defer src="lut_engine.js?v=studio-2"></script>
   <script defer src="presets_data.js"></script>
   <script defer src="catalog-zh.js"></script>
   <script defer src="photo-library.js?v=1"></script>
   <script defer src="style-grid.js?v=preview-2"></script>
   <script defer src="studio-controls.js?v=1"></script>
-  <script defer src="photo-workspace.js?v=pro-1"></script>
+  <script defer src="photo-workspace.js?v=studio-2"></script>
 </head>
 <body>
   <header class="mast">
@@ -45,6 +56,7 @@
       <nav id="workspaceModes" class="workspace-modes" aria-label="工作区视图">
         <button type="button" id="browseMode" aria-controls="browsePane" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>网格预览</button>
         <button type="button" id="editMode" aria-controls="editorPane" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 3v6m8 0v6m-6 0v6"/></svg>大图精调</button>
+        <button type="button" id="quickWorkflow" aria-controls="proWorkflowMount">批量与历史</button>
       </nav>
       <section id="browsePane" aria-labelledby="gridTitle">
         <div class="browse-head">
@@ -73,6 +85,7 @@
           <canvas id="proClipOverlay" class="pro-overlay" aria-hidden="true" hidden></canvas>
           <canvas id="proFrameOverlay" class="pro-overlay" aria-hidden="true" hidden></canvas>
           <canvas id="proMaskOverlay" class="pro-overlay" aria-hidden="true" hidden></canvas>
+          <canvas id="portraitOverlay" class="pro-overlay" aria-hidden="true" hidden></canvas>
           <div class="split-labels" id="splitLabels" hidden><span>原图</span><span>调色</span></div>
         </div>
         <div class="split-control" id="splitControl" hidden><label for="split">对比分割位置</label><input id="split" type="range" min="0" max="100" value="50"></div>
@@ -88,10 +101,18 @@
           <button type="button" id="proTabFrame" data-pro-tool="frame" aria-controls="proFrameMount" aria-pressed="false">构图</button>
           <button type="button" id="proTabTonal" data-pro-tool="tonal" aria-controls="proToneMount" aria-pressed="false">曲线与 HSL</button>
           <button type="button" id="proTabMasks" data-pro-tool="masks" aria-controls="proMasksMount" aria-pressed="false">蒙版</button>
+          <button type="button" id="proTabPortrait" data-pro-tool="portrait" aria-controls="portraitMount" aria-pressed="false">人像与修复</button>
+          <button type="button" id="proTabOptics" data-pro-tool="optics" aria-controls="proOpticsMount" aria-pressed="false">镜头与透视</button>
+          <button type="button" id="proTabCube" data-pro-tool="cube" aria-controls="proCubeMount" aria-pressed="false">自定义 LUT</button>
+          <button type="button" id="proTabWorkflow" data-pro-tool="workflow" aria-controls="proWorkflowMount" aria-pressed="false">历史与批量</button>
         </nav>
         <div id="proFrameMount" class="pro-section" hidden></div>
         <div id="proToneMount" class="pro-section" hidden></div>
         <div id="proMasksMount" class="pro-section" hidden></div>
+        <div id="portraitMount" class="pro-section" hidden></div>
+        <div id="proOpticsMount" class="pro-section" hidden></div>
+        <div id="proCubeMount" class="pro-section" hidden></div>
+        <div id="proWorkflowMount" class="pro-section" hidden></div>
         <div class="sliders" id="proBasic">
           <div class="strength-row">
             <div class="parameter-row">
@@ -210,7 +231,15 @@
         <div class="output">
           <p class="eyebrow">03 / EXPORT</p>
           <span class="field-label" id="exportSizeLabel">导出尺寸</span>
-          <select id="exportSize" aria-labelledby="exportSizeLabel" aria-label="导出尺寸" hidden tabindex="-1" aria-hidden="true"><option value="2048">分享尺寸 · 长边最多 2048 像素</option><option value="original">按解码尺寸导出</option></select>
+          <select id="exportSize" aria-labelledby="exportSizeLabel" aria-label="导出尺寸" hidden tabindex="-1" aria-hidden="true"><option value="2048">分享尺寸 · 长边最多 2048 像素</option><option value="original">按解码尺寸导出</option><option value="custom">自定义长边</option></select>
+          <label id="exportLongEdgeRow" class="export-row" hidden>长边上限（像素）<input type="number" id="exportLongEdge" min="320" max="8192" value="2560" inputmode="numeric"></label>
+          <div class="export-range"><label for="exportJpegQuality">JPG 品质 <output id="exportJpegQualityValue">94%</output></label><input type="range" id="exportJpegQuality" min="50" max="100" value="94"></div>
+          <label class="export-row">文件名模板<input type="text" id="exportNaming" maxlength="80" value="{name} - 调色" title="{name} 是原文件名；{index} 是编号"></label>
+          <p class="fine">输出色彩：sRGB。文件名支持 {name} 和 {index}。</p>
+          <div class="export-privacy">
+            <button type="button" id="exportCameraMeta" aria-pressed="false">JPG 保留拍摄信息</button>
+            <button type="button" id="exportGps" aria-pressed="false" disabled>保留 GPS</button>
+          </div>
           <div class="output-buttons"><button type="button" id="exportPng" class="primary"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3"/></svg>导出 PNG</button><button type="button" id="exportJpeg">导出 JPG</button></div>
           <a id="downloadFallback" class="text-link" hidden>下载生成好的照片</a>
           <p id="exportStatus" class="fine" role="status"></p>

@@ -391,3 +391,10 @@ html { overflow-y: scroll; }
   .pro-view-options .fine { flex:1 0 100%; }
   .pro-view-options .fine:empty { display:none; }
 }
+
+.export-row { display:flex; align-items:center; gap:8px; justify-content:space-between; color:var(--muted); font-size:12px; }
+.export-row input { border:1px solid var(--line); color:var(--ink); background:var(--control); min-width:0; width:56%; min-height:36px; padding:5px 8px; border-radius:7px; }
+.export-range label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); }
+.export-privacy { display:flex; flex-wrap:wrap; gap:5px; }
+.export-privacy button { flex:1 0 auto; min-height:34px; font-size:12px; }
+#portraitOverlay { z-index:4; touch-action:none; }

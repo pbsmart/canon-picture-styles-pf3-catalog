@@ -13,7 +13,7 @@
   const extraKeys = Object.values(panels).flat().filter(key => !baseControls.includes(key));
   const unsigned = new Set(['grain', 'sharpness']);
   const defaults = { styleId: '', strength: 100, contrast: 0, exposure: 0, warmth: 0, split: 50, compare: false,
-    denoiseColor: 0, denoiseLuma: 0, tonal: null, framing: null, masks: [],
+    denoiseColor: 0, denoiseLuma: 0, tonal: null, framing: null, masks: [], portrait: null, optics: null, cube: null,
     ...Object.fromEntries(extraKeys.map(key => [key, 0])) };
   const controls = ['strength', ...Object.values(panels).flat(), 'split'];
   const parameterResets = Array.from(document.querySelectorAll('[data-reset-param]'));
@@ -56,8 +56,10 @@
   const previewCanvas = $('previewCanvas');
   const imageArea = $('imageArea');
   const croppedView = $('proCropPresentation');
+  const opticsPreview = document.createElement('canvas');
   const clipOverlay = $('proClipOverlay');
-  const toolPanes = { basic: $('proBasic'), frame: $('proFrameMount'), tonal: $('proToneMount'), masks: $('proMasksMount') };
+  const toolPanes = { basic: $('proBasic'), frame: $('proFrameMount'), tonal: $('proToneMount'), masks: $('proMasksMount'),
+    portrait: $('portraitMount'), optics: $('proOpticsMount'), cube: $('proCubeMount'), workflow: $('proWorkflowMount') };
   const toolButtons = Array.from(document.querySelectorAll('[data-pro-tool]'));
   let proTool = 'basic';
   let beforeOnly = false;
@@ -67,32 +69,62 @@
   let inspectionPan;
   let proFrame = 0;
   let geometryKey;
+  let exportCamera = false, exportGeo = false;
 
   function setProValue(key, value) {
     if (!current || exporting) return;
     const state = value ?? (key === 'masks' ? [] : null);
     // Each committed tool event owns an immutable copy, including pending local writes.
     settings[key] = typeof globalThis.structuredClone === 'function' ? structuredClone(state) : JSON.parse(JSON.stringify(state));
+    if (key === 'cube' && state) settings.strength = 100;
     clearDownload();
-    render();
-    flushSettings();
+    if (key === 'cube') { renderControls(); void selectStyle(); }
+    else render();
+    flushSettings(({tonal:'曲线与 HSL',masks:'局部蒙版',framing:'构图',portrait:'人像精修',optics:'镜头校正',cube:'自定义 LUT'})[key] || '调整照片');
   }
 
   const tonalTools = window.createPhotoTonal?.({
     mount: toolPanes.tonal, canvas: previewCanvas, overlay: clipOverlay, change: value => setProValue('tonal', value)
   });
   const maskTools = window.createPhotoMasks?.({
-    mount: toolPanes.masks, canvas: previewCanvas, overlay: $('proMaskOverlay'), change: value => setProValue('masks', value)
+    mount: toolPanes.masks, canvas: previewCanvas, overlay: $('proMaskOverlay'), getSource: () => source, change: value => setProValue('masks', value)
   });
   const frameTools = window.createPhotoFraming?.({
     mount: toolPanes.frame, canvas: previewCanvas, area: imageArea, overlay: $('proFrameOverlay'),
     change: value => setProValue('framing', value)
   });
 
+  const portraitTools = window.createPortraitTools?.({
+    mount: toolPanes.portrait, overlay: $('portraitOverlay'), canvas: previewCanvas,
+    getSource: () => source, change: value => setProValue('portrait', value)
+  });
+  const opticsTools = window.createPhotoOptics?.({ mount: toolPanes.optics, change: value => setProValue('optics', value) });
+  const cubeTools = window.createPhotoCube?.({
+    mount: toolPanes.cube, getCurrentSettings: () => settings, change: value => setProValue('cube', value)
+  });
+  const workflow = window.createPhotoWorkflow?.({
+    mount: toolPanes.workflow, getCurrent: () => current, getSettings: () => settings,
+    applySettings: useEditorSettings, getRows: () => rows, applyBatch, exportBatch
+  });
+
   function restoreProStates() {
     tonalTools?.load(settings.tonal);
     maskTools?.load(settings.masks);
     frameTools?.load(settings.framing);
+    portraitTools?.load(settings.portrait);
+    opticsTools?.load(settings.optics);
+    cubeTools?.load(settings.cube);
+  }
+
+  function useEditorSettings(next) {
+    if (!current || opening || exporting) return;
+    settings = sanitize(next);
+    restoreProStates();
+    renderControls();
+    renderStyleList();
+    clearDownload();
+    void selectStyle();
+    flushSettings('恢复编辑状态');
   }
 
   function syncProModes() {
@@ -102,15 +134,18 @@
       button.setAttribute('aria-pressed', String(key === proTool));
       toolPanes[key].hidden = key !== proTool;
     }
-    maskTools?.setActive(active && proTool === 'masks');
+    maskTools?.setActive(active && proTool === 'masks' && !beforeOnly);
     frameTools?.setActive(active && proTool === 'frame');
+    portraitTools?.setActive(active && proTool === 'portrait' && !beforeOnly);
+    workflow?.setActive?.(active);
     tonalTools?.setActive?.(active && proTool === 'tonal');
     if (!active || proTool !== 'tonal') clipOverlay.hidden = true;
     $('proZoom').setAttribute('aria-pressed', String(inspect));
     $('proZoom').textContent = inspect ? '返回适应窗口' : '100% 看细节';
     $('proOriginal').setAttribute('aria-pressed', String(beforeOnly));
     $('proOriginal').textContent = beforeOnly ? '返回调色预览' : '看原图';
-    $('proDetailHint').textContent = inspect ? '100% · 拖动查看其他区域，也可用方向键。' : '';
+    $('proDetailHint').textContent = inspect ? '100% · 拖动或用方向键查看原像素。' +
+      (settings.optics && Object.values(settings.optics).some(Boolean) ? ' 此视图不应用镜头几何校正。' : '') : '';
     previewCanvas.tabIndex = inspect ? 0 : -1;
     imageArea.classList.toggle('is-inspecting', inspect);
   }
@@ -143,18 +178,27 @@
     glEngine.setImage(raster);
   }
 
-  function frameOutput(canvas, option = {}) {
-    if (!settings.framing || !window.PhotoFraming?.output) return canvas;
-    return window.PhotoFraming.output(canvas, settings.framing, option);
+  function frameOutput(canvas, option = {}, st = settings) {
+    if (!st.framing || !window.PhotoFraming?.output) return canvas;
+    return window.PhotoFraming.output(canvas, st.framing, option);
+  }
+
+  function opticsOutput(canvas, option = {}, st = settings) {
+    return st.optics && window.PhotoOptics?.output ? window.PhotoOptics.output(canvas, st.optics, option) : canvas;
   }
 
   function updateProViews() {
     if (!current || mode !== 'edit' || exporting) return;
     let output = previewCanvas;
     // Manual masks and clipping use the unrotated source coordinate space.
-    if (proTool === 'basic' && !inspect && settings.framing) {
+    if (['basic','optics','cube','workflow'].includes(proTool) && !inspect && !beforeOnly && (settings.framing || settings.optics)) {
+      try {
+        const optical = opticsOutput(previewCanvas, { canvas: opticsPreview });
+        output = frameOutput(optical, { canvas: croppedView });
+      } catch (error) { console.warn('[Geometry preview]', error); }
+    } else if (proTool === 'basic' && !inspect && settings.framing) {
       try { output = frameOutput(previewCanvas, { canvas: croppedView }); }
-      catch (error) { console.warn('[Frame preview]', error); }
+      catch (error) { console.warn('[Before preview]', error); }
     }
     const framed = output !== previewCanvas;
     if (framed && output !== croppedView) {
@@ -178,6 +222,7 @@
     }
     if (proTool === 'frame') frameTools?.refresh();
     if (proTool === 'masks') maskTools?.refresh();
+    if (proTool === 'portrait') portraitTools?.refresh();
   }
 
   function queueProViews() {
@@ -190,7 +235,7 @@
   function selectProTool(tool) {
     if (!current || opening || exporting || !toolPanes[tool]) return;
     proTool = tool;
-    if (['frame', 'masks'].includes(tool) && inspect) {
+    if (['frame', 'masks', 'portrait'].includes(tool) && inspect) {
       inspect = false;
       syncPreviewSource();
     }
@@ -202,7 +247,7 @@
   $('proZoom').addEventListener('click', () => {
     if (!current || opening || exporting) return;
     // Keeping a single source coordinate space makes brush/crop guides predictable.
-    if (proTool === 'frame' || proTool === 'masks') proTool = 'basic';
+    if (['frame','masks','portrait'].includes(proTool)) proTool = 'basic';
     inspect = !inspect;
     syncProModes();
     syncPreviewSource();
@@ -276,8 +321,10 @@
   function pickGridStyle(id) {
     if (!current || opening || importing || exporting) return;
     lastGridStyle = id;
-    if (settings.styleId !== id) {
+    if (settings.styleId !== id || settings.cube) {
       settings.styleId = id;
+      settings.cube = null;
+      cubeTools?.load(null);
       settings.strength = 100;
       clearDownload();
       renderControls();
@@ -312,12 +359,16 @@
       tonal: saved.tonal && typeof saved.tonal === 'object' ? saved.tonal : null,
       framing: saved.framing && typeof saved.framing === 'object' ? saved.framing : null,
       masks: Array.isArray(saved.masks) ? saved.masks.slice(0, 6) : [],
+      portrait: saved.portrait && typeof saved.portrait === 'object' ? saved.portrait : null,
+      optics: saved.optics && typeof saved.optics === 'object' ? saved.optics : null,
+      cube: saved.cube?.version === 1 && typeof saved.cube.data === 'string' && saved.cube.data.length <= 146000 ? saved.cube : null,
       ...Object.fromEntries(extraKeys.map(key => [key, limited(saved[key], 0, unsigned.has(key) ? 0 : -100, 100)]))
     };
   }
 
-  function flushSettings() {
+  function flushSettings(label = '调整照片') {
     if (!current) return;
+    workflow?.capture(settings, label);
     pending.set(current.id, { ...settings });
     if (saving) return;
     saving = true;
@@ -341,13 +392,13 @@
     return [Math.max(1, Math.round(image.naturalWidth * scale)), Math.max(1, Math.round(image.naturalHeight * scale))];
   }
 
-  function rasterOf(image, maxEdge) {
+  function rasterOf(image, maxEdge, normalize = false) {
     const [width, height] = resizeOf(image, maxEdge);
-    if (width === image.naturalWidth && height === image.naturalHeight) return image;
+    if (!normalize && width === image.naturalWidth && height === image.naturalHeight) return image;
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d', { colorSpace: 'srgb' });
     if (!context) throw new Error('Canvas is not available');
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, width, height);
@@ -475,7 +526,7 @@
     $('styleSelect').disabled = !current || importing || opening || exporting;
     $('exportSize').disabled = exporting;
     $('deletePhoto').disabled = !current || importing || opening || exporting;
-    $('browseMode').disabled = $('editMode').disabled = !current || importing || opening || exporting;
+    $('browseMode').disabled = $('editMode').disabled = $('quickWorkflow').disabled = !current || importing || opening || exporting;
     $('importTop').disabled = importing || exporting;
     $('importEmpty').disabled = importing || exporting;
     $('importPhotos').disabled = importing || exporting;
@@ -484,31 +535,36 @@
     $('resetAdjustments').disabled = !current || opening || exporting;
     $('proZoom').disabled = $('proOriginal').disabled = !current || opening || exporting;
     for (const button of toolButtons) button.disabled = !current || opening || exporting;
-    for (const pane of Object.values(toolPanes)) pane.inert = exporting;
+    for (const pane of Object.values(toolPanes)) pane.inert = exporting && pane !== toolPanes.workflow;
     syncParameterResets();
   }
 
   function render() {
     if (!current || !glEngine.isSupported || !glEngine.program) return;
-    glEngine.intensity = settings.styleId && styleOK ? settings.strength / 100 : 0;
-    glEngine.splitEnabled = settings.compare;
-    glEngine.splitPos = settings.split / 100;
-    glEngine.adjustments = [settings.exposure, settings.warmth / 50, settings.contrast / 50];
-    glEngine.extraAdjustments = extraFor(settings);
-    glEngine.denoise = { color: settings.denoiseColor / 100, luma: settings.denoiseLuma / 100 };
-    glEngine.tonalSettings = settings.tonal;
-    glEngine.maskSettings = settings.masks;
+    configureEngine(glEngine, settings, styleOK, settings.compare);
     glEngine.render({ showBefore: beforeOnly });
     queueProViews();
+  }
+
+  function configureEngine(engine, st, ready, split = false) {
+    engine.intensity = ready && (st.styleId || st.cube) ? st.strength / 100 : 0;
+    engine.splitEnabled = split;
+    engine.splitPos = st.split / 100;
+    engine.adjustments = [st.exposure, st.warmth / 50, st.contrast / 50];
+    engine.extraAdjustments = extraFor(st);
+    engine.denoise = { color: st.denoiseColor / 100, luma: st.denoiseLuma / 100 };
+    engine.tonalSettings = st.tonal;
+    engine.maskSettings = st.masks;
+    engine.portraitSettings = st.portrait;
   }
 
   async function selectStyle() {
     const ticket = ++styleRevision;
     const style = styles.get(settings.styleId);
     const link = $('cameraStyle');
-    styleOK = !style;
+    styleOK = !style && !settings.cube;
     glEngine.currentLutTexture = glEngine.identityLutTexture;
-    const asset = localAsset(style?.download);
+    const asset = settings.cube ? null : localAsset(style?.download);
     link.hidden = !asset;
     if (asset) {
       link.href = asset;
@@ -518,6 +574,21 @@
       link.removeAttribute('href');
     }
     $('styleNote').textContent = style ? (style.look || '正在加载此风格…') : '不套风格，可单独微调下方参数。';
+    if (settings.cube) {
+      try {
+        const texture = window.PhotoCube?.texture(glEngine, settings.cube);
+        if (!texture) throw new Error('无有效 LUT 纹理');
+        glEngine.currentLutTexture = texture;
+        styleOK = true;
+        $('styleNote').textContent = '正在使用本机 LUT：' + settings.cube.title;
+      } catch (error) {
+        $('styleNote').textContent = '无法载入自定义 LUT，请清除或重新导入。';
+      }
+      render();
+      cubeTools?.refresh?.();
+      syncDisabled();
+      return;
+    }
     render();
     syncDisabled();
     if (!style) return;
@@ -545,6 +616,7 @@
   function blank() {
     ++styleRevision;
     current = source = preview = null;
+    workflow?.load(null, null);
     inspect = beforeOnly = false;
     geometryKey = undefined;
     proTool = 'basic';
@@ -592,6 +664,7 @@
       frameTools?.setSourceDimensions?.(source.naturalWidth, source.naturalHeight);
       const stored = pending.get(record.id);
       settings = sanitize(stored || record.settings);
+      workflow?.load(record.id, settings);
       restoreProStates();
       $('photoName').textContent = record.name;
       $('photoDimensions').textContent = source.naturalWidth + ' × ' + source.naturalHeight + ' 像素' + (decoded.raw ? ' · RAW 内嵌预览' : '');
@@ -657,6 +730,7 @@
         }
       }
       rows = await db.list();
+      workflow?.refresh?.();
       if (first) {
         mode = 'browse';
         await openPhoto(first.id, firstDecoded);
@@ -674,10 +748,69 @@
     }
   }
 
-  function takeSnapshot(canvas, type) {
-    return new Promise((resolve, reject) => {
-      canvas.toBlob(blob => blob && blob.type === type ? resolve(blob) : reject(new Error('Could not encode output')), type, 0.94);
-    });
+  function exportOptions(type, overrides = {}) {
+    const size = $('exportSize').value;
+    const bound = size === 'original' ? Infinity : size === 'custom'
+      ? limited(Number($('exportLongEdge').value), 2560, 320, 8192) : 2048;
+    return { type, bound, quality: limited(Number($('exportJpegQuality').value), 94, 50, 100) / 100,
+      naming: $('exportNaming').value, camera: exportCamera, gps: exportGeo && exportCamera, ...overrides };
+  }
+
+  function configureOutputWidgets() {
+    const q = Number($('exportJpegQuality').value);
+    $('exportJpegQuality').style.setProperty('--range-progress', 2 * (q - 50) + '%');
+    $('exportJpegQualityValue').textContent = q + '%';
+    $('exportLongEdgeRow').hidden = $('exportSize').value !== 'custom';
+    $('exportCameraMeta').setAttribute('aria-pressed', String(exportCamera));
+    $('exportGps').setAttribute('aria-pressed', String(exportGeo && exportCamera));
+    $('exportGps').disabled = !exportCamera || exporting;
+  }
+
+  async function bindOutputStyle(engine, st) {
+    let texture = engine.identityLutTexture;
+    if (st.cube) texture = window.PhotoCube?.texture(engine, st.cube);
+    else if (st.styleId) {
+      const preset = styles.get(st.styleId);
+      const path = localAsset(preset?.lut);
+      texture = path ? await engine.getLutTexture(path) : null;
+    }
+    if (!texture || ((st.styleId || st.cube) && texture === engine.identityLutTexture)) throw new Error('无法读取照片风格');
+    engine.currentLutTexture = texture;
+  }
+
+  function captureOutput(engine, image, st, options) {
+    const { canvas, gl } = engine;
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const nativeEdge = Math.max(image.naturalWidth, image.naturalHeight);
+    let edge = options.bound === Infinity ? nativeEdge : Math.min(nativeEdge, options.bound);
+    if (options.bound < Infinity && st.framing && window.PhotoFraming?.geometry) {
+      const crop = window.PhotoFraming.geometry(image.naturalWidth, image.naturalHeight, st.framing);
+      const cropEdge = Math.max(crop?.width || 0, crop?.height || 0);
+      if (cropEdge > 0) edge = Math.min(nativeEdge, max, Math.max(options.bound, mobile ? 3000 : 5200), Math.ceil(options.bound * nativeEdge / cropEdge));
+    }
+    const [w, h] = resizeOf(image, edge);
+    if (gl.isContextLost() || Math.max(w,h) > max) throw new Error('输出超过 GPU 尺寸限制');
+    const target = rasterOf(image, edge, true);
+    configureEngine(engine, st, true);
+    engine.sourceRegion = null;
+    engine.setImage(target);
+    if (gl.isContextLost() || gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h || gl.getError() !== gl.NO_ERROR) {
+      throw new Error('无法创建输出缓冲区');
+    }
+    engine.render({ splitEnabled: false, showBefore: false });
+    const optical = opticsOutput(canvas, {}, st);
+    const output = frameOutput(optical, options.bound < Infinity ? { maxEdge: options.bound } : {}, st);
+    return { width: output.width, height: output.height, encode: window.PhotoOutput.encode(output, options.type, options.quality) };
+  }
+
+  function publishDownload(blob, name, status) {
+    exportUrl = URL.createObjectURL(blob);
+    const link = $('downloadFallback');
+    link.href = exportUrl;
+    link.download = name;
+    link.hidden = false;
+    $('exportStatus').textContent = status + '。如未自动下载，可点上方链接。';
+    link.click();
   }
 
   async function exportPhoto(type) {
@@ -686,51 +819,109 @@
     syncDisabled();
     clearDownload();
     $('exportStatus').textContent = '正在生成照片…';
-    const full = $('exportSize').value === 'original';
-    const nativeEdge = Math.max(source.naturalWidth, source.naturalHeight);
-    const maxAllowed = glEngine.gl.getParameter(glEngine.gl.MAX_TEXTURE_SIZE);
-    let edge = full ? nativeEdge : 2048;
-    if (!full && settings.framing && window.PhotoFraming?.geometry) {
-      const crop = window.PhotoFraming.geometry(source.naturalWidth, source.naturalHeight, settings.framing);
-      const cropEdge = Math.max(crop?.width || 0, crop?.height || 0);
-      if (cropEdge > 0) edge = Math.min(nativeEdge, maxAllowed, mobile ? 3000 : 5200, Math.ceil(2048 * nativeEdge / cropEdge));
-    }
-    const [w, h] = resizeOf(source, edge);
-    const name = current.name.replace(/\.[a-z0-9]+$/i, '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 80) || 'photo';
-    const { canvas, gl } = glEngine;
+    const opts = exportOptions(type);
+    const record = current;
     try {
-      const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      if (gl.isContextLost() || Math.max(w, h) > max) throw new Error('Output exceeds the canvas GPU limit');
-      const target = rasterOf(source, edge);
-      let fileTask, outputWidth, outputHeight;
-      try {
-        glEngine.sourceRegion = null;
-        glEngine.setImage(target);
-        if (gl.isContextLost() || gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h || gl.getError() !== gl.NO_ERROR) {
-          throw new Error('Output buffer not available');
-        }
-        glEngine.render({ splitEnabled: false, showBefore: false });
-        const output = frameOutput(canvas, full ? {} : { maxEdge: 2048 });
-        outputWidth = output.width;
-        outputHeight = output.height;
-        fileTask = takeSnapshot(output, type);
-      } finally {
-        syncPreviewSource(true);
-        render();
-      }
-      const blob = await fileTask;
-      exportUrl = URL.createObjectURL(blob);
-      const link = $('downloadFallback');
-      link.href = exportUrl;
-      link.download = name + ' - 调色.' + (type === 'image/png' ? 'png' : 'jpg');
-      link.hidden = false;
-      $('exportStatus').textContent = outputWidth + ' × ' + outputHeight + ' 像素。如未自动下载，可点上方链接。';
-      link.click();
+      let output;
+      try { output = captureOutput(glEngine, source, settings, opts); }
+      finally { syncPreviewSource(true); render(); }
+      const blob = await output.encode;
+      const result = await window.PhotoOutput.withExif(blob, record.blob, output.width, output.height, opts);
+      const retained = opts.camera && type === 'image/jpeg' ? (result.retained ? (result.gps ? ' · 已保留拍摄信息与 GPS' : ' · 已保留拍摄信息') : ' · 原图没有可保留的 JPEG 拍摄信息') : '';
+      publishDownload(result.blob, window.PhotoOutput.fileName(record.name, 1, type, opts.naming),
+        output.width + ' × ' + output.height + ' 像素 · sRGB' + retained);
     } catch (error) {
-      $('exportStatus').textContent = full ? '原尺寸导出未完成。可选择分享尺寸重试。' : '未能生成照片。请尝试较小的图片。';
+      $('exportStatus').textContent = opts.bound === Infinity ? '原尺寸导出未完成。可选择分享尺寸重试。' : '未能生成照片。请尝试较小的图片。';
       console.warn('[Photo export]', error);
     } finally {
       exporting = false;
+      syncDisabled();
+      queueProViews();
+    }
+  }
+
+  async function applyBatch(ids, patch, { onProgress } = {}) {
+    if (exporting || importing || opening) throw new Error('请等待当前操作结束。');
+    // Positional fields are off by default and only included when the user selects those groups.
+    const allowed = new Set(['styleId','strength','cube','exposure','contrast','highlights','shadows','whites','blacks',
+      'warmth','tint','vibrance','saturation','clarity','dehaze','vignette','grain','denoiseColor','denoiseLuma','sharpness','tonal',
+      'framing','optics','masks','portrait']);
+    const clean = Object.fromEntries(Object.entries(patch || {}).filter(([key])=>allowed.has(key)));
+    if (Object.hasOwn(clean,'styleId') && !Object.hasOwn(clean,'cube')) clean.cube = null;
+    if (!Object.keys(clean).length) throw new Error('请选择同步项目。');
+    const appliedIds=[], failedIds=[], priorSettingsById={}, nextSettingsById={};
+    exporting = true;
+    syncDisabled();
+    try {
+      while (saving) await new Promise(resolve => setTimeout(resolve, 15));
+      rows=await db.list();
+      const targets = [...new Set(ids)].filter(id => rows.some(row => row.id === id));
+      if(!targets.length) throw new Error('请选择照片。');
+      for(const id of targets) {
+        const row=rows.find(r=>r.id===id), prior=sanitize(id===current?.id ? settings : row.settings);
+        try {
+          const next=sanitize({ ...prior, ...clean });
+          const written=await db.updateSettings(id,next);
+          if(!written) throw new Error('照片已经不存在');
+          if(id===current?.id) {
+            settings=next;
+            restoreProStates();renderControls();renderStyleList();clearDownload();void selectStyle();
+          }
+          priorSettingsById[id]=prior;
+          nextSettingsById[id]=next;
+          appliedIds.push(id);
+        } catch(error) { failedIds.push(id); console.warn('[Batch sync]',error); }
+        onProgress?.(appliedIds.length+failedIds.length,targets.length,row.name);
+      }
+      rows=await db.list();
+      renderLibrary();workflow?.refresh?.();
+      return {count:appliedIds.length,updated:appliedIds.length,appliedIds,failedIds,priorSettingsById,nextSettingsById};
+    } finally {
+      exporting=false;
+      syncDisabled();
+      queueProViews();
+    }
+  }
+
+  async function exportBatch(ids, { type='image/jpeg', naming, onProgress } = {}) {
+    if(exporting || importing || opening) throw new Error('请等待当前操作结束。');
+    const targets=[...new Set(ids)].filter(id=>rows.some(row=>row.id===id));
+    if(!targets.length) throw new Error('请选择照片。');
+    if(targets.length>40) throw new Error('一次最多导出 40 张，建议按组处理。');
+    exporting=true;
+    syncDisabled(); clearDownload();
+    const opts=exportOptions(type,{naming:naming || $('exportNaming').value});
+    const e=new window.LutEngine();
+    const entries=[],failed=[];
+    let total=0;
+    try {
+      if(!e.isSupported || !e.program) throw new Error('无法启动批量导出。');
+      for(const [idx,id] of targets.entries()) {
+        const row=rows.find(r=>r.id===id);
+        onProgress?.(idx,targets.length,row.name);
+        try {
+          const record=await db.get(id);
+          if(!record) throw new Error('照片已经不存在');
+          const decoded=await decodeRecord(record.blob,record.name);
+          const st=sanitize(id===current?.id?settings:record.settings);
+          await bindOutputStyle(e,st);
+          const result=captureOutput(e,decoded.image,st,opts);
+          const encoded=await result.encode;
+          const {blob}=await window.PhotoOutput.withExif(encoded,record.blob,result.width,result.height,opts);
+          if(total+blob.size>185*1024*1024) { failed.push(...targets.slice(idx).map(rid=>rows.find(r=>r.id===rid)?.name || String(rid))); break; }
+          total+=blob.size;
+          entries.push({name:window.PhotoOutput.fileName(record.name,idx+1,type,opts.naming),blob});
+        } catch(error) { failed.push(row.name); console.warn('[Batch export]',error); }
+      }
+      if(!entries.length) throw new Error('未能输出任何照片。请尝试分享尺寸或较少的照片。');
+      onProgress?.(targets.length,targets.length,'正在打包');
+      const zip=await window.PhotoOutput.zip(entries);
+      const caption='已生成 '+entries.length+' 张照片的 ZIP'+(failed.length? '，'+failed.length+' 张未输出':'');
+      publishDownload(zip,'EOS照片批量导出.zip',caption);
+      return { count: entries.length, exported: entries.length, failed, message: caption, url: exportUrl, filename: 'EOS照片批量导出.zip' };
+    } finally {
+      e.gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      exporting=false;
       syncDisabled();
       queueProViews();
     }
@@ -756,8 +947,15 @@
   $('browseMode').addEventListener('click', () => showMode('browse'));
   $('editMode').addEventListener('click', () => showMode('edit'));
   $('editBack').addEventListener('click', () => showMode('browse'));
+  $('quickWorkflow').addEventListener('click', () => {
+    if (!current || opening || exporting) return;
+    showMode('edit');
+    selectProTool('workflow');
+  });
   $('styleSelect').addEventListener('change', () => {
     settings.styleId = $('styleSelect').value;
+    settings.cube = null;
+    cubeTools?.load(null);
     clearDownload();
     flushSettings();
     void selectStyle();
@@ -767,9 +965,10 @@
     if (key !== 'split' && exportUrl) clearDownload();
     renderControls();
     render();
-    flushSettings();
+    const label = document.querySelector('label[for="' + key + '"]')?.childNodes[0]?.textContent?.trim() || '调整照片';
+    flushSettings(label);
   });
-  $('split').addEventListener('change', flushSettings);
+  for (const key of controls) $(key).addEventListener('change', () => workflow?.flush?.());
   $('compareToggle').addEventListener('click', () => {
     settings.compare = !settings.compare;
     renderControls();
@@ -822,7 +1021,21 @@
     flushSettings();
     void selectStyle();
   });
-  $('exportSize').addEventListener('change', clearDownload);
+  $('exportSize').addEventListener('change', () => { clearDownload(); configureOutputWidgets(); });
+  for (const key of ['exportLongEdge','exportNaming','exportJpegQuality']) $(key).addEventListener('input', () => {
+    clearDownload(); configureOutputWidgets();
+  });
+  $('exportCameraMeta').addEventListener('click', () => {
+    exportCamera=!exportCamera;
+    if(!exportCamera) exportGeo=false;
+    clearDownload(); configureOutputWidgets();
+  });
+  $('exportGps').addEventListener('click', () => {
+    if (!exportCamera) return;
+    exportGeo=!exportGeo;
+    clearDownload(); configureOutputWidgets();
+  });
+  configureOutputWidgets();
   $('exportPng').addEventListener('click', () => void exportPhoto('image/png'));
   $('exportJpeg').addEventListener('click', () => void exportPhoto('image/jpeg'));
   const deleteDialog = $('deleteDialog');
@@ -852,6 +1065,7 @@
     syncDisabled();
     try {
       await db.remove(id);
+      try { await workflow?.remove?.(id); } catch (error) { console.warn("[Workflow history cleanup]",error); }
       rows = await db.list();
       blank();
       if (rows.length) await openPhoto(rows[0].id);

@@ -2,7 +2,10 @@
 (() => {
   'use strict';
   const LIMIT = 6, STROKES = 20, POINTS = 192, SIZE = 384, UNIT = 5;
-  const TYPES = { linear: '线性渐变', radial: '径向渐变', brush: '画笔' };
+  const TYPES = { linear: '线性渐变', radial: '径向渐变', brush: '画笔',
+    person: '自动人物', sky: '天空选区', subject: '主体选区' };
+  const smartTypes = new Set(['person','sky','subject']);
+  const RASTER_LIMIT = 192;
   const clip = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const num = (v, fallback, a = 0, b = 1) => Number.isFinite(v) ? clip(v, a, b) : fallback;
   const point = (p, fallback) => Array.isArray(p) ? [num(p[0], fallback[0]), num(p[1], fallback[1])] : [...fallback];
@@ -27,12 +30,61 @@
     };
   }
 
+  function sanitizeRaster(value) {
+    const w = value?.w, h = value?.h, data = value?.data;
+    if (!Number.isInteger(w) || !Number.isInteger(h) || Math.min(w,h)<1 || Math.max(w,h)>RASTER_LIMIT ||
+        typeof data !== 'string' || data.length !== 4 * Math.ceil(w*h/3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+    return { w,h,data,method:String(value.method||'').slice(0,45) };
+  }
+
+  function pack(result) {
+    if (!result?.width || !result.height || !(result.data instanceof Uint8Array) ||
+        result.data.length!==result.width*result.height) return null;
+    const w=Math.min(RASTER_LIMIT,result.width),h=Math.min(RASTER_LIMIT,result.height);
+    const rows = new Array(w*h);
+    let selected=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const value=result.data[Math.min(result.height-1,Math.floor((y+.5)*result.height/h))*result.width+
+        Math.min(result.width-1,Math.floor((x+.5)*result.width/w))];
+      rows[y*w+x]=String.fromCharCode(value); if(value>58)selected++;
+    }
+    if(selected < Math.max(4,w*h*.002) || selected===w*h) return null;
+    return {w,h,data:btoa(rows.join('')),method:result.method||''};
+  }
+
+  function smartCoverage(mask) {
+    const result = new Uint8Array(SIZE*SIZE);
+    const raster = sanitizeRaster(mask.shape.raster);
+    if(!raster) return result;
+    let bytes;
+    try { bytes=Uint8Array.from(atob(raster.data),c=>c.charCodeAt(0)); }
+    catch { return result; }
+    if(bytes.length!==raster.w*raster.h) return result;
+    const buffer=new Float32Array(raster.w*raster.h);
+    const r=Math.floor(mask.feather/20);
+    for(let y=0;y<raster.h;y++)for(let x=0;x<raster.w;x++){
+      let sum=0,n=0;
+      for(let yy=Math.max(0,y-r);yy<=Math.min(raster.h-1,y+r);yy++)
+        for(let xx=Math.max(0,x-r);xx<=Math.min(raster.w-1,x+r);xx++){sum+=bytes[yy*raster.w+xx];n++;}
+      buffer[y*raster.w+x]=sum/n;
+    }
+    const {w,h}=raster;
+    for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
+      const u=clip((x+.5)*w/SIZE-.5,0,w-1),v=clip((y+.5)*h/SIZE-.5,0,h-1);
+      const x0=Math.floor(u),y0=Math.floor(v),x1=Math.min(x0+1,w-1),y1=Math.min(y0+1,h-1),a=u-x0,b=v-y0;
+      const value=(1-b)*((1-a)*buffer[y0*w+x0]+a*buffer[y0*w+x1])+b*((1-a)*buffer[y1*w+x0]+a*buffer[y1*w+x1]);
+      result[y*SIZE+x]=Math.round(mask.invert?255-value:value);
+    }
+    return result;
+  }
+
   function sanitize(value) {
     return (Array.isArray(value) ? value : []).filter(m => m && Object.hasOwn(TYPES, m.type)).slice(0, LIMIT).map(m => ({
       type: m.type, enabled: m.enabled !== false, invert: m.invert === true,
       feather: num(m.feather, 50, 0, 100), exposure: num(m.exposure, 0, -2, 2),
       saturation: num(m.saturation, 0, -100, 100), brushSize: num(m.brushSize, 7, 1, 35),
       shape: {
+        raster: sanitizeRaster(m.shape?.raster),
         a: point(m.shape?.a, [0.35, 0.32]), b: point(m.shape?.b, [0.65, 0.68]),
         strokes: (Array.isArray(m.shape?.strokes) ? m.shape.strokes : []).slice(-STROKES).map(s => ({
           radius: num(s?.radius, .07, .01, .35),
@@ -96,7 +148,7 @@
     const key = [mask.type, mask.feather, mask.invert, mask.type === 'brush' ? Math.round(aspect * 1000) : 0].join(':');
     const existing = rasters.get(mask.shape);
     if (existing?.key === key) return existing.bytes;
-    const bytes = mask.type === 'brush' ? brushCoverage(mask, aspect) : gradientCoverage(mask);
+    const bytes = mask.type === 'brush' ? brushCoverage(mask, aspect) : smartTypes.has(mask.type) ? smartCoverage(mask) : gradientCoverage(mask);
     rasters.set(mask.shape, { key, bytes });
     return bytes;
   }
@@ -192,8 +244,9 @@
     }
   };
 
-  window.createPhotoMasks = ({ mount, overlay, canvas, change }) => {
+  window.createPhotoMasks = ({ mount, overlay, canvas, change, getSource }) => {
     let masks = [], selected = -1, active = false, showOverlay = true, gesture = null;
+    let selecting = false, generation = 0;
     let lastMask, lastWidth = 0, lastHeight = 0, lastBytes, lastShape;
     const parent = overlay.parentElement;
     const root = node('div', 'pro-mask-panel');
@@ -207,11 +260,37 @@
       refresh(true);
     });
     overlayToggle.setAttribute('aria-pressed', 'true');
+    const autoStatus = node('p', 'fine');
+    autoStatus.setAttribute('role', 'status');
     const create = Object.keys(TYPES).map(type => {
-      const btn = button('＋ ' + TYPES[type], () => {
+      const btn = button('＋ ' + TYPES[type], async () => {
+        if (masks.length >= LIMIT || selecting) return;
+        let autoRaster;
+        if (smartTypes.has(type)) {
+          const source = getSource?.();
+          if (!source || !window.PhotoVision?.selectRegion) { autoStatus.textContent = '智能选区暂不可用，请使用画笔或渐变。'; return; }
+          const ticket=++generation;
+          selecting=true;
+          autoStatus.textContent='正在本机分析照片…';
+          updatePanel();
+          try {
+            const result=await window.PhotoVision.selectRegion(source,type);
+            if(ticket!==generation || source!==getSource?.() || !active) return;
+            autoRaster=pack(result);
+            if(!autoRaster){ autoStatus.textContent='没有找到可靠选区，可用画笔手动选取。'; return; }
+            autoStatus.textContent=type==='person' ? '人物选区已生成。' : '近似选区已生成，请检查边界。';
+          } catch(error) {
+            if(ticket===generation) autoStatus.textContent='本机识别失败，可用画笔手动选取。';
+            return;
+          } finally {
+            if(ticket===generation){ selecting=false; updatePanel(); }
+          }
+        }
         if (masks.length >= LIMIT) return;
         selected = masks.length;
-        masks = [...masks, fresh(type)];
+        const mask=fresh(type);
+        if(autoRaster)mask.shape.raster=autoRaster;
+        masks = [...masks, mask];
         showOverlay = true;
         overlayToggle.setAttribute('aria-pressed', 'true');
         updatePanel();
@@ -220,7 +299,7 @@
       controls.append(btn);
       return btn;
     });
-    root.append(controls, list, overlayToggle, hint, detail);
+    root.append(controls, autoStatus, list, overlayToggle, hint, detail);
     mount.append(root);
     overlay.classList.add('pro-mask-overlay');
     overlay.hidden = true;
@@ -282,7 +361,7 @@
     }
 
     function updatePanel() {
-      for (const btn of create) btn.disabled = masks.length >= LIMIT;
+      for (const btn of create) btn.disabled = masks.length >= LIMIT || selecting;
       list.replaceChildren(...masks.map((m, i) => {
         const select = button(TYPES[m.type] + ' ' + (i + 1), () => {
           selected = i;
@@ -299,7 +378,8 @@
         hint.textContent = '添加一个蒙版，只修改照片的局部。';
         return;
       }
-      hint.textContent = m.type === 'brush' ? '在照片上画入选区。可叠加多笔；删除最后一笔可以重新画。'
+      hint.textContent = smartTypes.has(m.type) ? '智能选区可羽化或反选，也可另加一个手动画笔蒙版。'
+        : m.type === 'brush' ? '在照片上画入选区。可叠加多笔；删除最后一笔可以重新画。'
         : '在照片上拖动重新划定选区。' + (m.type === 'linear' ? '起点是效果最强的一侧。' : '拖动区域是椭圆的外边界。');
       const toggles = node('div', 'pro-mask-toggles');
       toggles.append(toggle('启用调整', m.enabled, enabled => replace({ enabled })), toggle('反选', m.invert, invert => replace({ invert })));
@@ -388,7 +468,7 @@
     }
     overlay.addEventListener('pointerdown', event => {
       const m = current();
-      if (!active || !m || gesture || (event.button !== 0 && event.pointerType !== 'touch')) return;
+      if (!active || !m || smartTypes.has(m.type) || gesture || (event.button !== 0 && event.pointerType !== 'touch')) return;
       event.preventDefault();
       const start = uv(event);
       overlay.setPointerCapture(event.pointerId);
@@ -430,6 +510,7 @@
     updatePanel();
     return {
       load(stored) {
+        generation++; selecting=false; autoStatus.textContent='';
         masks = sanitize(stored);
         selected = masks.length ? 0 : -1;
         gesture = null;
@@ -439,6 +520,7 @@
       setActive(next) {
         if (active === !!next) return;
         active = !!next;
+        if (!active && selecting) { generation++; selecting=false; autoStatus.textContent=''; updatePanel(); }
         if (!active && gesture) {
           replace({ shape: gesture.original }, false);
           gesture = null;

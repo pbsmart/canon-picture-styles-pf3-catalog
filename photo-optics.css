@@ -1,0 +1,11 @@
+.photo-optics { display:grid;gap:10px;min-width:0; }
+.photo-optics h2 { margin:0; }
+.photo-optics .fine { margin:0;line-height:1.45; }
+.photo-optics-row { display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 7px;align-items:center;font-size:13px; }
+.photo-optics-row label { color:var(--muted,#b4b8c0); }
+.photo-optics-row output { font-variant-numeric:tabular-nums; }
+.photo-optics-row input { grid-column:1/-1;width:100%; }
+.photo-optics-row .photo-optics-reset { min-height:28px;padding:3px 6px;font-size:12px; }
+.photo-optics button[aria-disabled=true] { opacity:.48;cursor:default; }
+.photo-optics-reset-all { margin-top:4px; }
+@media(max-width:720px) { .photo-optics-row .photo-optics-reset { min-width:44px;min-height:44px; } }

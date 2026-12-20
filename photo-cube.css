@@ -1,0 +1,8 @@
+.photo-cube-tools { display:grid; gap:9px; min-width:0; }
+.photo-cube-tools h2 { font-size:17px; }
+.photo-cube-actions { display:flex; gap:7px; }
+.photo-cube-actions > :first-child { flex:1; }
+.photo-cube-active { border:1px solid var(--line); background:var(--control); border-radius:var(--radius); color:var(--accent-text); font-size:13px; padding:8px 10px; overflow-wrap:anywhere; }
+.photo-cube-status:empty { display:none; }
+.photo-cube-status.is-error { color:var(--danger); }
+@media(max-width:720px) { .photo-cube-tools button { min-height:44px; } }
