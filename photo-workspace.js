@@ -7,12 +7,13 @@
     light: ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'],
     color: ['warmth', 'tint', 'vibrance', 'saturation'],
     effects: ['clarity', 'dehaze', 'vignette', 'grain'],
-    detail: ['sharpness']
+    detail: ['denoiseColor', 'denoiseLuma', 'sharpness']
   };
-  const baseControls = ['exposure', 'warmth', 'contrast'];
+  const baseControls = ['exposure', 'warmth', 'contrast', 'denoiseColor', 'denoiseLuma'];
   const extraKeys = Object.values(panels).flat().filter(key => !baseControls.includes(key));
   const unsigned = new Set(['grain', 'sharpness']);
   const defaults = { styleId: '', strength: 100, contrast: 0, exposure: 0, warmth: 0, split: 50, compare: false,
+    denoiseColor: 0, denoiseLuma: 0, tonal: null, framing: null, masks: [],
     ...Object.fromEntries(extraKeys.map(key => [key, 0])) };
   const controls = ['strength', ...Object.values(panels).flat(), 'split'];
   const parameterResets = Array.from(document.querySelectorAll('[data-reset-param]'));
@@ -52,6 +53,198 @@
   window.createStudioSelect($('gridCategory'), { label: '风格分类' });
   window.createStudioSelect($('exportSize'), { label: '导出尺寸' });
 
+  const previewCanvas = $('previewCanvas');
+  const imageArea = $('imageArea');
+  const croppedView = $('proCropPresentation');
+  const clipOverlay = $('proClipOverlay');
+  const toolPanes = { basic: $('proBasic'), frame: $('proFrameMount'), tonal: $('proToneMount'), masks: $('proMasksMount') };
+  const toolButtons = Array.from(document.querySelectorAll('[data-pro-tool]'));
+  let proTool = 'basic';
+  let beforeOnly = false;
+  let inspect = false;
+  let inspectCenter = [0.5, 0.5];
+  let inspectCanvas;
+  let inspectionPan;
+  let proFrame = 0;
+  let geometryKey;
+
+  function setProValue(key, value) {
+    if (!current || exporting) return;
+    const state = value ?? (key === 'masks' ? [] : null);
+    // Each committed tool event owns an immutable copy, including pending local writes.
+    settings[key] = typeof globalThis.structuredClone === 'function' ? structuredClone(state) : JSON.parse(JSON.stringify(state));
+    clearDownload();
+    render();
+    flushSettings();
+  }
+
+  const tonalTools = window.createPhotoTonal?.({
+    mount: toolPanes.tonal, canvas: previewCanvas, overlay: clipOverlay, change: value => setProValue('tonal', value)
+  });
+  const maskTools = window.createPhotoMasks?.({
+    mount: toolPanes.masks, canvas: previewCanvas, overlay: $('proMaskOverlay'), change: value => setProValue('masks', value)
+  });
+  const frameTools = window.createPhotoFraming?.({
+    mount: toolPanes.frame, canvas: previewCanvas, area: imageArea, overlay: $('proFrameOverlay'),
+    change: value => setProValue('framing', value)
+  });
+
+  function restoreProStates() {
+    tonalTools?.load(settings.tonal);
+    maskTools?.load(settings.masks);
+    frameTools?.load(settings.framing);
+  }
+
+  function syncProModes() {
+    const active = mode === 'edit' && !!current;
+    for (const button of toolButtons) {
+      const key = button.dataset.proTool;
+      button.setAttribute('aria-pressed', String(key === proTool));
+      toolPanes[key].hidden = key !== proTool;
+    }
+    maskTools?.setActive(active && proTool === 'masks');
+    frameTools?.setActive(active && proTool === 'frame');
+    tonalTools?.setActive?.(active && proTool === 'tonal');
+    if (!active || proTool !== 'tonal') clipOverlay.hidden = true;
+    $('proZoom').setAttribute('aria-pressed', String(inspect));
+    $('proZoom').textContent = inspect ? '返回适应窗口' : '100% 看细节';
+    $('proOriginal').setAttribute('aria-pressed', String(beforeOnly));
+    $('proOriginal').textContent = beforeOnly ? '返回调色预览' : '看原图';
+    $('proDetailHint').textContent = inspect ? '100% · 拖动查看其他区域，也可用方向键。' : '';
+    previewCanvas.tabIndex = inspect ? 0 : -1;
+    imageArea.classList.toggle('is-inspecting', inspect);
+  }
+
+  function syncPreviewSource(force = false) {
+    if (!source || !preview) return;
+    let raster = preview, region = null, key = 'fit';
+    if (inspect) {
+      const sw = source.naturalWidth, sh = source.naturalHeight;
+      const width = Math.min(sw, Math.max(180, Math.round(imageArea.clientWidth || 400)));
+      const height = Math.min(sh, Math.max(180, Math.min(680, Math.round(innerHeight * (mobile ? 0.42 : 0.57)))));
+      const x = Math.max(0, Math.min(sw - width, Math.round(inspectCenter[0] * sw - width / 2)));
+      const y = Math.max(0, Math.min(sh - height, Math.round(inspectCenter[1] * sh - height / 2)));
+      inspectCenter = [(x + width / 2) / sw, (y + height / 2) / sh];
+      key = [x, y, width, height].join('/');
+      if (key === geometryKey && !force) return;
+      if (!inspectCanvas) inspectCanvas = document.createElement('canvas');
+      if (inspectCanvas.width !== width || inspectCanvas.height !== height) {
+        inspectCanvas.width = width;
+        inspectCanvas.height = height;
+      }
+      const context = inspectCanvas.getContext('2d');
+      context.clearRect(0, 0, width, height);
+      context.drawImage(source, x, y, width, height, 0, 0, width, height);
+      region = [x / sw, y / sh, width / sw, height / sh];
+      raster = inspectCanvas;
+    } else if (geometryKey === key && !force) return;
+    glEngine.sourceRegion = region;
+    geometryKey = key;
+    glEngine.setImage(raster);
+  }
+
+  function frameOutput(canvas, option = {}) {
+    if (!settings.framing || !window.PhotoFraming?.output) return canvas;
+    return window.PhotoFraming.output(canvas, settings.framing, option);
+  }
+
+  function updateProViews() {
+    if (!current || mode !== 'edit' || exporting) return;
+    let output = previewCanvas;
+    // Manual masks and clipping use the unrotated source coordinate space.
+    if (proTool === 'basic' && !inspect && settings.framing) {
+      try { output = frameOutput(previewCanvas, { canvas: croppedView }); }
+      catch (error) { console.warn('[Frame preview]', error); }
+    }
+    const framed = output !== previewCanvas;
+    if (framed && output !== croppedView) {
+      if (croppedView.width !== output.width || croppedView.height !== output.height) {
+        croppedView.width = output.width;
+        croppedView.height = output.height;
+      }
+      const ctx = croppedView.getContext('2d');
+      ctx.clearRect(0, 0, croppedView.width, croppedView.height);
+      ctx.drawImage(output, 0, 0);
+    }
+    croppedView.hidden = !framed;
+    imageArea.classList.toggle('show-pro-crop', framed);
+    if (proTool === 'tonal') {
+      const view = previewCanvas.getBoundingClientRect(), base = imageArea.getBoundingClientRect();
+      clipOverlay.style.left = view.left - base.left - imageArea.clientLeft + 'px';
+      clipOverlay.style.top = view.top - base.top - imageArea.clientTop + 'px';
+      clipOverlay.style.width = view.width + 'px';
+      clipOverlay.style.height = view.height + 'px';
+      tonalTools?.refresh();
+    }
+    if (proTool === 'frame') frameTools?.refresh();
+    if (proTool === 'masks') maskTools?.refresh();
+  }
+
+  function queueProViews() {
+    if (!proFrame) proFrame = requestAnimationFrame(() => {
+      proFrame = 0;
+      updateProViews();
+    });
+  }
+
+  function selectProTool(tool) {
+    if (!current || opening || exporting || !toolPanes[tool]) return;
+    proTool = tool;
+    if (['frame', 'masks'].includes(tool) && inspect) {
+      inspect = false;
+      syncPreviewSource();
+    }
+    syncProModes();
+    render();
+  }
+
+  for (const button of toolButtons) button.addEventListener('click', () => selectProTool(button.dataset.proTool));
+  $('proZoom').addEventListener('click', () => {
+    if (!current || opening || exporting) return;
+    // Keeping a single source coordinate space makes brush/crop guides predictable.
+    if (proTool === 'frame' || proTool === 'masks') proTool = 'basic';
+    inspect = !inspect;
+    syncProModes();
+    syncPreviewSource();
+    render();
+  });
+  $('proOriginal').addEventListener('click', () => {
+    if (exporting || !current) return;
+    beforeOnly = !beforeOnly;
+    syncProModes();
+    render();
+  });
+  previewCanvas.addEventListener('pointerdown', event => {
+    if (!inspect || exporting || event.button !== 0) return;
+    inspectionPan = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    previewCanvas.setPointerCapture(event.pointerId);
+  });
+  previewCanvas.addEventListener('pointermove', event => {
+    if (!inspect || exporting || !inspectionPan || event.pointerId !== inspectionPan.id) return;
+    inspectCenter[0] -= (event.clientX - inspectionPan.x) / source.naturalWidth;
+    inspectCenter[1] -= (event.clientY - inspectionPan.y) / source.naturalHeight;
+    inspectionPan.x = event.clientX;
+    inspectionPan.y = event.clientY;
+    syncPreviewSource();
+    render();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) previewCanvas.addEventListener(type, () => { inspectionPan = null; });
+  previewCanvas.addEventListener('keydown', event => {
+    if (!inspect || exporting) return;
+    const delta = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    inspectCenter[0] += delta[0] / source.naturalWidth;
+    inspectCenter[1] += delta[1] / source.naturalHeight;
+    syncPreviewSource();
+    render();
+  });
+  window.addEventListener('resize', () => {
+    if (!source || exporting || mode !== 'edit') return;
+    if (inspect) syncPreviewSource();
+    queueProViews();
+  });
+
   function showMode(next, fromGrid = false) {
     if (!current || opening || exporting) return;
     const before = mode;
@@ -63,7 +256,9 @@
     $('editorPane').hidden = mode !== 'edit';
     gallery.setPhoto(current.id, preview, settings.styleId);
     gallery.setVisible(mode === 'browse');
+    syncProModes();
     if (mode === 'edit') {
+      syncPreviewSource();
       render();
       if (before !== mode) $('workspaceModes').scrollIntoView({ block: 'start' });
       if (fromGrid) $('editMode').focus({ preventScroll: true });
@@ -112,6 +307,11 @@
       contrast: limited(saved.contrast, 0, -50, 50),
       split: limited(saved.split, 50, 0, 100),
       compare: saved.compare === true,
+      denoiseColor: limited(saved.denoiseColor, 0, 0, 100),
+      denoiseLuma: limited(saved.denoiseLuma, 0, 0, 100),
+      tonal: saved.tonal && typeof saved.tonal === 'object' ? saved.tonal : null,
+      framing: saved.framing && typeof saved.framing === 'object' ? saved.framing : null,
+      masks: Array.isArray(saved.masks) ? saved.masks.slice(0, 6) : [],
       ...Object.fromEntries(extraKeys.map(key => [key, limited(saved[key], 0, unsigned.has(key) ? 0 : -100, 100)]))
     };
   }
@@ -282,6 +482,9 @@
     for (const key of controls) $(key).disabled = !current || opening || exporting;
     $('compareToggle').disabled = $('editBack').disabled = !current || opening || exporting;
     $('resetAdjustments').disabled = !current || opening || exporting;
+    $('proZoom').disabled = $('proOriginal').disabled = !current || opening || exporting;
+    for (const button of toolButtons) button.disabled = !current || opening || exporting;
+    for (const pane of Object.values(toolPanes)) pane.inert = exporting;
     syncParameterResets();
   }
 
@@ -292,7 +495,11 @@
     glEngine.splitPos = settings.split / 100;
     glEngine.adjustments = [settings.exposure, settings.warmth / 50, settings.contrast / 50];
     glEngine.extraAdjustments = extraFor(settings);
-    glEngine.render();
+    glEngine.denoise = { color: settings.denoiseColor / 100, luma: settings.denoiseLuma / 100 };
+    glEngine.tonalSettings = settings.tonal;
+    glEngine.maskSettings = settings.masks;
+    glEngine.render({ showBefore: beforeOnly });
+    queueProViews();
   }
 
   async function selectStyle() {
@@ -338,6 +545,10 @@
   function blank() {
     ++styleRevision;
     current = source = preview = null;
+    inspect = beforeOnly = false;
+    geometryKey = undefined;
+    proTool = 'basic';
+    syncProModes();
     gallery.setVisible(false);
     gallery.setPhoto(null, null);
     mode = 'browse';
@@ -369,13 +580,19 @@
       if (!glEngine.isSupported || !glEngine.program || glEngine.gl.isContextLost()) {
         throw new Error('WebGL 2 unavailable');
       }
+      inspect = beforeOnly = false;
+      inspectCenter = [0.5, 0.5];
+      geometryKey = 'fit';
+      glEngine.sourceRegion = null;
       glEngine.setImage(small);
       if (glEngine.gl.isContextLost()) throw new Error('WebGL context lost');
       current = record;
       source = decoded.image;
       preview = small;
+      frameTools?.setSourceDimensions?.(source.naturalWidth, source.naturalHeight);
       const stored = pending.get(record.id);
       settings = sanitize(stored || record.settings);
+      restoreProStates();
       $('photoName').textContent = record.name;
       $('photoDimensions').textContent = source.naturalWidth + ' × ' + source.naturalHeight + ' 像素' + (decoded.raw ? ' · RAW 内嵌预览' : '');
       lastGridStyle = undefined;
@@ -393,6 +610,7 @@
       $('editorPane').hidden = mode !== 'edit';
       gallery.setPhoto(record.id, preview, settings.styleId);
       gallery.setVisible(mode === 'browse');
+      syncProModes();
       void selectStyle();
       try {
         await db.setActive(record.id);
@@ -469,7 +687,14 @@
     clearDownload();
     $('exportStatus').textContent = '正在生成照片…';
     const full = $('exportSize').value === 'original';
-    const edge = full ? Math.max(source.naturalWidth, source.naturalHeight) : 2048;
+    const nativeEdge = Math.max(source.naturalWidth, source.naturalHeight);
+    const maxAllowed = glEngine.gl.getParameter(glEngine.gl.MAX_TEXTURE_SIZE);
+    let edge = full ? nativeEdge : 2048;
+    if (!full && settings.framing && window.PhotoFraming?.geometry) {
+      const crop = window.PhotoFraming.geometry(source.naturalWidth, source.naturalHeight, settings.framing);
+      const cropEdge = Math.max(crop?.width || 0, crop?.height || 0);
+      if (cropEdge > 0) edge = Math.min(nativeEdge, maxAllowed, mobile ? 3000 : 5200, Math.ceil(2048 * nativeEdge / cropEdge));
+    }
     const [w, h] = resizeOf(source, edge);
     const name = current.name.replace(/\.[a-z0-9]+$/i, '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 80) || 'photo';
     const { canvas, gl } = glEngine;
@@ -477,16 +702,20 @@
       const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
       if (gl.isContextLost() || Math.max(w, h) > max) throw new Error('Output exceeds the canvas GPU limit');
       const target = rasterOf(source, edge);
-      let fileTask;
+      let fileTask, outputWidth, outputHeight;
       try {
+        glEngine.sourceRegion = null;
         glEngine.setImage(target);
         if (gl.isContextLost() || gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h || gl.getError() !== gl.NO_ERROR) {
           throw new Error('Output buffer not available');
         }
-        glEngine.render({ splitEnabled: false });
-        fileTask = takeSnapshot(canvas, type);
+        glEngine.render({ splitEnabled: false, showBefore: false });
+        const output = frameOutput(canvas, full ? {} : { maxEdge: 2048 });
+        outputWidth = output.width;
+        outputHeight = output.height;
+        fileTask = takeSnapshot(output, type);
       } finally {
-        glEngine.setImage(preview);
+        syncPreviewSource(true);
         render();
       }
       const blob = await fileTask;
@@ -495,7 +724,7 @@
       link.href = exportUrl;
       link.download = name + ' - 调色.' + (type === 'image/png' ? 'png' : 'jpg');
       link.hidden = false;
-      $('exportStatus').textContent = w + ' × ' + h + ' 像素。如未自动下载，可点上方链接。';
+      $('exportStatus').textContent = outputWidth + ' × ' + outputHeight + ' 像素。如未自动下载，可点上方链接。';
       link.click();
     } catch (error) {
       $('exportStatus').textContent = full ? '原尺寸导出未完成。可选择分享尺寸重试。' : '未能生成照片。请尝试较小的图片。';
@@ -503,6 +732,7 @@
     } finally {
       exporting = false;
       syncDisabled();
+      queueProViews();
     }
   }
 
@@ -585,6 +815,7 @@
   });
   $('resetAdjustments').addEventListener('click', () => {
     settings = { ...defaults };
+    restoreProStates();
     clearDownload();
     renderControls();
     renderStyleList();

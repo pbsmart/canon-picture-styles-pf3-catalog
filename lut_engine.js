@@ -38,12 +38,18 @@ class LutEngine {
         this.intensity = 1.0;
         this.adjustments = [0, 0, 0];
         this.extraAdjustments = {};
+        this.denoise = { color: 0, luma: 0 };
+        this.sourceRegion = [0, 0, 1, 1];
+        // Capture the registered modules for this program; later registrations
+        // cannot change the interface of an already linked program.
+        this.shaderModules = [window.PhotoTonalShader, window.PhotoMaskShader].filter(Boolean);
         this.splitPos = 0.5;
         this.splitEnabled = false;
         this.currentImage = null;
 
         this._initShaders();
-        this._initBuffers();
+        if (this.program) this._initBuffers();
+        else this.isSupported = false;
     }
 
     _initShaders() {
@@ -70,14 +76,97 @@ class LutEngine {
         uniform vec3 u_color; // tint, saturation, vibrance
         uniform vec4 u_effects; // dehaze, vignette, grain, clarity
         uniform float u_sharpness;
+        uniform vec2 u_denoise; // color, luminance
+        uniform vec4 u_source_region; // top-left u/v and width/height of cropped source texture
         uniform float u_split;
         uniform int u_split_enabled;
         uniform int u_show_before;
 
+        ${this.shaderModules.map(module => module.declarations || "").join("\n")}
         in vec2 v_texCoord;
         out vec4 fragColor;
 
+        vec2 photoSourceUV() {
+            return u_source_region.xy + v_texCoord * u_source_region.zw;
+        }
+
+        vec2 photoTextureSize() {
+            return vec2(textureSize(u_image, 0)) / u_source_region.zw;
+        }
+
         float luma(vec3 v) { return dot(v, vec3(0.2126, 0.7152, 0.0722)); }
+
+        // Project chroma into the display gamut without moving the chosen luma.
+        vec3 denoiseGamut(float y, vec3 c) {
+            float greatest = max(c.r, max(c.g, c.b));
+            float least = min(c.r, min(c.g, c.b));
+            float f = min(1.0, min((1.0 - y) / max(greatest, 1e-5), y / max(-least, 1e-5)));
+            return y + c * f;
+        }
+
+        float denoiseChromaDistance(vec3 a, vec3 b) {
+            vec3 d = abs(a - b);
+            return max(d.r, max(d.g, d.b));
+        }
+
+        vec3 denoiseSource(vec4 base) {
+            vec2 px = 1.0 / vec2(textureSize(u_image, 0));
+            float y0 = luma(base.rgb);
+            vec3 c0 = base.rgb - y0;
+            float sumY = y0;
+            vec3 sumC = c0;
+            float wy = 1.0, wc = 1.0;
+            float neighborY = 0.0, count = 0.0, minY = 1.0, maxY = 0.0;
+            vec3 neighborC = vec3(0.0), minC = vec3(1.0), maxC = vec3(-1.0);
+            // The two range kernels are independent. Luma also looks at chroma edges,
+            // and chroma rejects near-isoluminant seams using its own range gate.
+            float sigmaY = 0.024 + 0.078 * u_denoise.y;
+            float sigmaC = 0.028 + 0.102 * u_denoise.x;
+            for (int iy = -1; iy <= 1; ++iy) {
+                for (int ix = -1; ix <= 1; ++ix) {
+                    if (ix == 0 && iy == 0) continue;
+                    vec4 candidate = texture(u_image, v_texCoord + vec2(float(ix), float(iy)) * px);
+                    float y = luma(candidate.rgb);
+                    vec3 c = candidate.rgb - y;
+                    float alphaWeight = 1.0 - smoothstep(0.02, 0.20, abs(candidate.a - base.a));
+                    float shape = (ix == 0 || iy == 0 ? 1.0 : 0.71) * alphaWeight;
+                    float yd = abs(y - y0), cd = denoiseChromaDistance(c, c0);
+                    if (u_denoise.y > 0.0) {
+                        float yRange = yd / sigmaY, cRange = cd / 0.13;
+                        float w = shape * exp2(-2.0 * (yRange * yRange + cRange * cRange));
+                        sumY += w * y;
+                        wy += w;
+                    }
+                    if (u_denoise.x > 0.0) {
+                        float yRange = yd / 0.13, cRange = cd / sigmaC;
+                        float w = shape * exp2(-2.0 * (yRange * yRange + cRange * cRange));
+                        sumC += w * c;
+                        wc += w;
+                    }
+                    if (alphaWeight > 0.99) {
+                        neighborY += y; neighborC += c; count += 1.0;
+                        minY = min(minY, y); maxY = max(maxY, y);
+                        minC = min(minC, c); maxC = max(maxC, c);
+                    }
+                }
+            }
+            float filteredY = sumY / wy;
+            vec3 filteredC = sumC / wc;
+            // A strong isolated impulse can otherwise reject every neighbor.
+            // A quorum of agreeing neighbors is required; never use this at a seam.
+            if (count >= 8.0 && maxY - minY < 0.065 &&
+                    denoiseChromaDistance(maxC, minC) < 0.080) {
+                float meanY = neighborY / count;
+                vec3 meanC = neighborC / count;
+                if (abs(meanY - y0) > 0.16) {
+                    filteredY = mix(filteredY, meanY, 0.72 * u_denoise.y);
+                }
+                if (denoiseChromaDistance(c0, meanC) > 0.16) {
+                    filteredC = mix(filteredC, meanC, 0.72 * u_denoise.x);
+                }
+            }
+            return denoiseGamut(mix(y0, filteredY, u_denoise.y), mix(c0, filteredC, u_denoise.x));
+        }
 
         // Move towards the proper display endpoint rather than clipping RGB channels.
         vec3 shiftLuma(vec3 rgb, float y, float delta) {
@@ -97,7 +186,7 @@ class LutEngine {
 
         float grainNoise(vec2 uv) {
             // Scale the deterministic pattern by the shorter photo edge, not the viewport.
-            vec2 dimensions = vec2(textureSize(u_image, 0));
+            vec2 dimensions = photoTextureSize();
             vec2 cell = floor(uv * (dimensions / min(dimensions.x, dimensions.y)) * 640.0);
             vec3 q = fract(vec3(cell.xyx) * 0.1031);
             q += dot(q, q.yzx + 33.33);
@@ -128,7 +217,8 @@ class LutEngine {
             if (u_effects.w != 0.0 || u_sharpness > 0.0) {
                 vec2 size = vec2(textureSize(u_image, 0));
                 vec2 px = 1.0 / size;
-                vec2 ratio = min(size.x, size.y) / size;
+                vec2 photoSize = photoTextureSize();
+                vec2 ratio = min(photoSize.x, photoSize.y) / size;
                 float y = luma(original);
                 float detail = 0.0;
                 if (u_effects.w != 0.0) {
@@ -144,16 +234,21 @@ class LutEngine {
             }
             if (u_effects.y != 0.0) {
                 // Negative darkens the corners; positive brightens the corners.
-                float edge = smoothstep(0.32, 1.0, length((v_texCoord - 0.5) * 1.41421356));
+                vec2 dimensions = photoTextureSize();
+                // Aspect-weighted distances are measured against the original frame.
+                vec2 shape = dimensions / max(dimensions.x, dimensions.y);
+                float edge = smoothstep(0.32, 1.0, length((photoSourceUV() - 0.5) * shape) / length(0.5 * shape));
                 rgb = mix(rgb, u_effects.y > 0.0 ? vec3(1.0) : vec3(0.0), abs(u_effects.y) * edge * 0.66);
             }
             if (u_effects.z > 0.0) {
                 float y = luma(rgb);
                 float midtoneWeight = 0.32 + 0.68 * (1.0 - abs(2.0 * y - 1.0));
-                rgb += vec3(grainNoise(v_texCoord) * u_effects.z * midtoneWeight * 0.19);
+                rgb += vec3(grainNoise(photoSourceUV()) * u_effects.z * midtoneWeight * 0.19);
             }
             return clamp(rgb, 0.0, 1.0);
         }
+
+        ${this.shaderModules.map(module => module.functions || "").join("\n")}
 
         void main() {
             vec4 baseColor = texture(u_image, v_texCoord);
@@ -162,12 +257,15 @@ class LutEngine {
                 return;
             }
 
+            vec3 sourceColor = baseColor.rgb;
+            if (any(greaterThan(u_denoise, vec2(0.0)))) sourceColor = denoiseSource(baseColor);
+
             // Precise mapping to the center of the 33x33x33 volume cells
             float lutSize = 33.0;
-            vec3 lutCoord = (baseColor.rgb * (lutSize - 1.0) + 0.5) / lutSize;
+            vec3 lutCoord = (sourceColor * (lutSize - 1.0) + 0.5) / lutSize;
             vec3 gradedColor = texture(u_lut, lutCoord).rgb;
 
-            vec3 result = mix(baseColor.rgb, gradedColor, u_intensity);
+            vec3 result = mix(sourceColor, gradedColor, u_intensity);
             if (any(notEqual(u_adjustments, vec3(0.0)))) {
                 // Convert to linear-light for exposure, then adjust warmth and contrast.
                 vec3 linearColor = mix(result / 12.92,
@@ -181,22 +279,31 @@ class LutEngine {
 
             if (any(notEqual(u_tone, vec4(0.0))) || any(notEqual(u_color, vec3(0.0))) ||
                 any(notEqual(u_effects, vec4(0.0))) || u_sharpness > 0.0) {
-                result = applyExtra(result, baseColor.rgb);
+                result = applyExtra(result, sourceColor);
             }
+            ${this.shaderModules.map(module => module.applyGLSL || "").join("\n")}
             fragColor = u_split_enabled == 1 && abs(v_texCoord.x - u_split) < 0.002
                 ? vec4(1.0) : vec4(result, baseColor.a);
         }`;
 
         const vs = this._compileShader(gl.VERTEX_SHADER, vsSource);
         const fs = this._compileShader(gl.FRAGMENT_SHADER, fsSource);
+        if (!vs || !fs) {
+            if (vs) gl.deleteShader(vs);
+            if (fs) gl.deleteShader(fs);
+            return;
+        }
 
         const prog = gl.createProgram();
         gl.attachShader(prog, vs);
         gl.attachShader(prog, fs);
         gl.linkProgram(prog);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
 
         if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
             console.error('[LutEngine] Error linking shaders:', gl.getProgramInfoLog(prog));
+            gl.deleteProgram(prog);
             return;
         }
 
@@ -212,10 +319,13 @@ class LutEngine {
             u_color: gl.getUniformLocation(prog, 'u_color'),
             u_effects: gl.getUniformLocation(prog, 'u_effects'),
             u_sharpness: gl.getUniformLocation(prog, 'u_sharpness'),
+            u_denoise: gl.getUniformLocation(prog, 'u_denoise'),
+            u_source_region: gl.getUniformLocation(prog, 'u_source_region'),
             u_split: gl.getUniformLocation(prog, 'u_split'),
             u_split_enabled: gl.getUniformLocation(prog, 'u_split_enabled'),
             u_show_before: gl.getUniformLocation(prog, 'u_show_before')
         };
+        for (const module of this.shaderModules) module.setup?.(this);
     }
 
     _uploadAdjustments() {
@@ -228,6 +338,16 @@ class LutEngine {
         gl.uniform3f(locations.u_color, value('tint'), value('saturation'), value('vibrance'));
         gl.uniform4f(locations.u_effects, value('dehaze'), value('vignette'), value('grain', 0), value('clarity'));
         gl.uniform1f(locations.u_sharpness, value('sharpness', 0));
+        const denoise = this.denoise || {};
+        const amount = n => Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+        gl.uniform2f(locations.u_denoise, amount(denoise.color), amount(denoise.luma));
+        const region = this.sourceRegion;
+        if (region?.length === 4 && Array.from(region).every(Number.isFinite) && region[2] > 0 && region[3] > 0) {
+            gl.uniform4f(locations.u_source_region, region[0], region[1], region[2], region[3]);
+        } else {
+            gl.uniform4f(locations.u_source_region, 0, 0, 1, 1);
+        }
+        for (const module of this.shaderModules) module.upload?.(this);
     }
 
     _compileShader(type, source) {

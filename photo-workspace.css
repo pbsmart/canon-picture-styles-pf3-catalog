@@ -369,3 +369,25 @@ html { overflow-y: scroll; }
 @media(max-width:720px) {
   .parameter-row .parameter-reset { min-width:44px; min-height:44px; }
 }
+
+/* Advanced editor tools; overlays are view aids, never export surfaces. */
+.pro-view-options { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding:8px 12px; background:var(--surface); border-bottom:1px solid var(--hairline); }
+.pro-view-options button { min-height:34px; }
+.pro-view-options .fine { margin-left:auto; min-width:0; }
+.pro-tools { display:flex; flex-wrap:wrap; gap:5px; border-block:1px solid var(--hairline); padding-block:8px; }
+.pro-tools button { flex:1 0 auto; padding-inline:7px; min-height:37px; font-size:12px; }
+.pro-tools button[aria-pressed=true] { color:var(--accent-text); background:var(--selection); border-color:var(--line); }
+.pro-section { min-width:0; padding:3px 0 9px; }
+.pro-overlay { position:absolute; z-index:2; inset:auto; pointer-events:none; }
+#proMaskOverlay { z-index:4; }
+#proFrameOverlay { z-index:3; }
+#proClipOverlay { z-index:2; }
+#proCropPresentation { grid-area:1/1; }
+#imageArea.show-pro-crop #previewCanvas { position:absolute; opacity:0; pointer-events:none; }
+#imageArea.is-inspecting #previewCanvas { max-height:none; touch-action:none; cursor:grab; }
+#imageArea.is-inspecting #previewCanvas:active { cursor:grabbing; }
+@media(max-width:720px) {
+  .pro-view-options button,.pro-tools button { min-height:44px; }
+  .pro-view-options .fine { flex:1 0 100%; }
+  .pro-view-options .fine:empty { display:none; }
+}

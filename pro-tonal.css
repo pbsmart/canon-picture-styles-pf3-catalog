@@ -1,0 +1,29 @@
+
+.pro-tonal { margin-top:10px; padding:12px 0 2px; border-top:1px solid var(--hairline,#303139); }
+.pro-tonal-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; padding:4px; margin-bottom:8px; border:1px solid var(--line,#34373e); border-radius:8px; background:var(--control,#212328); }
+.pro-tonal .pro-tonal-tab { min-width:0; min-height:35px; padding:3px 1px; border-color:transparent; background:transparent; font-size:12px; }
+.pro-tonal button[aria-pressed="true"] { color:var(--accent-text,#f4cb94); border-color:var(--line,#34373e); background:var(--selection,#322a21); }
+.pro-tonal-panel { display:grid; gap:7px; min-width:0; }
+.pro-tonal-hist { display:block; width:100%; max-height:128px; border:1px solid var(--hairline,#303139); border-radius:7px; background:#101114; }
+.pro-tonal-clip-map { display:block; width:100%; max-height:190px; object-fit:contain; background:#101114; }
+.pro-tonal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.pro-tonal-actions button { flex:1 1 auto; min-width:0; min-height:34px; padding:3px 6px; border-color:var(--hairline,#303139); }
+.pro-tonal-swatches { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
+.pro-tonal .pro-tonal-swatch { min-width:0; min-height:34px; padding:2px; font-size:12px; }
+.pro-tonal-swatch::before { content:""; display:inline-block; width:8px; height:8px; margin-right:4px; border-radius:50%; background:var(--swatch); }
+.pro-tonal .pro-tonal-slider { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:1px 7px; color:var(--muted,#b4b8c0); font-size:13px; }
+.pro-tonal-slider input { grid-column:1/-1; width:100%; }
+.pro-tonal-slider.has-reset { grid-template-columns:minmax(0,1fr) auto auto; }
+.pro-tonal .pro-tonal-reset { min-height:30px; padding:2px 6px; font-size:12px; }
+.pro-tonal-reset[aria-disabled=true] { opacity:.45; cursor:default; }
+@media(max-width:720px){ .pro-tonal .pro-tonal-reset { min-width:44px; min-height:44px; } }
+.pro-tonal-curve { display:block; width:100%; background:#101114; touch-action:none; border:1px solid var(--hairline,#303139); border-radius:7px; cursor:crosshair; }
+.pro-tonal-curve[data-channel="r"] { --curve:#fa7471; }
+.pro-tonal-curve[data-channel="g"] { --curve:#79e3a2; }
+.pro-tonal-curve[data-channel="b"] { --curve:#79a5fa; }
+.curve-grid { stroke:#31333b; stroke-width:.6; }
+.curve-reference { stroke:#666974; stroke-width:.8; stroke-dasharray:4 4; }
+.curve-line { stroke:var(--curve,#e3b573); stroke-width:1.45; }
+.curve-point { fill:#161719; stroke:var(--curve,#e3b573); stroke-width:1.2; }
+.curve-point.selected { fill:var(--curve,#e3b573); }
+@media(max-width:720px){ .pro-tonal .pro-tonal-tab,.pro-tonal .pro-tonal-swatch,.pro-tonal-actions button { min-height:44px; } }

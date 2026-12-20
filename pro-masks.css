@@ -1,0 +1,15 @@
+.pro-mask-panel{display:grid;gap:8px;min-width:0}
+.pro-mask-create,.pro-mask-list,.pro-mask-actions,.pro-mask-toggles{display:flex;flex-wrap:wrap;gap:5px}
+.pro-mask-panel button{min-height:34px;padding:4px 7px;font-size:12px}
+.pro-mask-panel button[aria-pressed=true]{color:var(--accent-text);border-color:var(--accent);background:var(--selection)}
+.pro-mask-list:not(:empty){padding-block:6px;border-block:1px solid var(--hairline)}
+.pro-mask-list:empty{display:none}
+.pro-mask-edits{display:grid;gap:5px}
+.pro-mask-actions{margin-top:2px}
+.pro-mask-actions button:last-child{color:var(--danger)}
+.pro-mask-slider{display:grid!important;grid-template-columns:1fr auto auto;align-items:center;gap:2px}
+.pro-mask-slider input{grid-column:1/-1}
+.pro-mask-slider label{color:var(--muted);font-size:12px}
+.pro-mask-slider button[aria-disabled=true]{opacity:.45;cursor:default}
+#proMaskOverlay.pro-mask-overlay{position:absolute;z-index:4;padding:0;margin:0;max-width:none;max-height:none;max-inline-size:none;max-block-size:none;object-fit:fill;touch-action:none;pointer-events:auto;cursor:crosshair}
+@media(max-width:720px){.pro-mask-panel button{min-height:44px}}

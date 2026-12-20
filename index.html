@@ -7,14 +7,20 @@
   <meta name="description" content="为佳能 EOS 照片调色。照片与编辑记录仅保存在此浏览器。">
   <title>EOS 照片调色台</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="photo-workspace.css?v=reset-1">
-  <script defer src="lut_engine.js?v=edit-1"></script>
+  <link rel="stylesheet" href="photo-workspace.css?v=pro-1">
+  <link rel="stylesheet" href="pro-tonal.css?v=1">
+  <link rel="stylesheet" href="pro-masks.css?v=1">
+  <link rel="stylesheet" href="pro-framing.css?v=1">
+  <script defer src="pro-tonal.js?v=1"></script>
+  <script defer src="pro-masks.js?v=1"></script>
+  <script defer src="pro-framing.js?v=1"></script>
+  <script defer src="lut_engine.js?v=pro-1"></script>
   <script defer src="presets_data.js"></script>
   <script defer src="catalog-zh.js"></script>
   <script defer src="photo-library.js?v=1"></script>
   <script defer src="style-grid.js?v=preview-2"></script>
   <script defer src="studio-controls.js?v=1"></script>
-  <script defer src="photo-workspace.js?v=reset-2"></script>
+  <script defer src="photo-workspace.js?v=pro-1"></script>
 </head>
 <body>
   <header class="mast">
@@ -56,8 +62,17 @@
       <div id="editorPane" class="workspace" hidden>
       <section class="view" aria-label="照片预览">
         <div class="view-head"><button type="button" id="editBack" class="quiet"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>返回网格</button><button type="button" id="compareToggle" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/></svg>前后对比</button></div>
+        <div class="pro-view-options">
+          <button type="button" id="proZoom" aria-pressed="false">100% 看细节</button>
+          <button type="button" id="proOriginal" aria-pressed="false">看原图</button>
+          <p id="proDetailHint" class="fine" role="status"></p>
+        </div>
         <div class="image-area" id="imageArea">
-          <canvas id="previewCanvas" aria-label="当前照片的调色预览"></canvas>
+          <canvas id="previewCanvas" tabindex="-1" aria-label="当前照片的调色预览"></canvas>
+          <canvas id="proCropPresentation" aria-hidden="true" hidden></canvas>
+          <canvas id="proClipOverlay" class="pro-overlay" aria-hidden="true" hidden></canvas>
+          <canvas id="proFrameOverlay" class="pro-overlay" aria-hidden="true" hidden></canvas>
+          <canvas id="proMaskOverlay" class="pro-overlay" aria-hidden="true" hidden></canvas>
           <div class="split-labels" id="splitLabels" hidden><span>原图</span><span>调色</span></div>
         </div>
         <div class="split-control" id="splitControl" hidden><label for="split">对比分割位置</label><input id="split" type="range" min="0" max="100" value="50"></div>
@@ -68,7 +83,16 @@
         <select id="styleSelect" aria-label="照片风格" hidden tabindex="-1" aria-hidden="true"></select>
         <p id="styleNote" class="fine style-note"></p>
         <a id="cameraStyle" class="text-link" hidden download>下载相机风格文件</a>
-        <div class="sliders">
+        <nav class="pro-tools" aria-label="精调工具">
+          <button type="button" id="proTabBasic" data-pro-tool="basic" aria-controls="proBasic" aria-pressed="true">基础</button>
+          <button type="button" id="proTabFrame" data-pro-tool="frame" aria-controls="proFrameMount" aria-pressed="false">构图</button>
+          <button type="button" id="proTabTonal" data-pro-tool="tonal" aria-controls="proToneMount" aria-pressed="false">曲线与 HSL</button>
+          <button type="button" id="proTabMasks" data-pro-tool="masks" aria-controls="proMasksMount" aria-pressed="false">蒙版</button>
+        </nav>
+        <div id="proFrameMount" class="pro-section" hidden></div>
+        <div id="proToneMount" class="pro-section" hidden></div>
+        <div id="proMasksMount" class="pro-section" hidden></div>
+        <div class="sliders" id="proBasic">
           <div class="strength-row">
             <div class="parameter-row">
               <label for="strength">风格强度 <output for="strength" id="strengthValue">100%</output></label>
@@ -164,6 +188,17 @@
           </section>
           <section id="panel-detail" class="edit-panel" role="tabpanel" aria-labelledby="tab-detail" hidden>
             <div class="edit-panel-head"><p class="fine">锐化会增强边缘，也可能放大噪点。</p><button type="button" class="quiet" data-reset-group="detail">重置本组</button></div>
+            <p class="fine">先降噪，再锐化。照片在本机处理，CR3 使用内嵌预览。</p>
+            <div class="parameter-row">
+              <label for="denoiseColor">颜色降噪 <output for="denoiseColor" id="denoiseColorValue">0</output></label>
+              <button type="button" class="quiet parameter-reset" data-reset-param="denoiseColor" aria-label="恢复颜色降噪默认值" aria-disabled="true">恢复</button>
+            </div>
+            <input id="denoiseColor" type="range" min="0" max="100" step="1" value="0">
+            <div class="parameter-row">
+              <label for="denoiseLuma">亮度降噪 <output for="denoiseLuma" id="denoiseLumaValue">0</output></label>
+              <button type="button" class="quiet parameter-reset" data-reset-param="denoiseLuma" aria-label="恢复亮度降噪默认值" aria-disabled="true">恢复</button>
+            </div>
+            <input id="denoiseLuma" type="range" min="0" max="100" step="1" value="0">
             <div class="parameter-row">
               <label for="sharpness">锐化 <output for="sharpness" id="sharpnessValue">0</output></label>
               <button type="button" class="quiet parameter-reset" data-reset-param="sharpness" aria-label="恢复锐化默认值" aria-disabled="true">恢复</button>
