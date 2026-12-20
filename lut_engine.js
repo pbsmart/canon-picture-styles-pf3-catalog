@@ -36,6 +36,7 @@ class LutEngine {
 
         this.locations = {};
         this.intensity = 1.0;
+        this.adjustments = [0, 0, 0];
         this.splitPos = 0.5;
         this.splitEnabled = false;
         this.currentImage = null;
@@ -63,6 +64,7 @@ class LutEngine {
         uniform sampler2D u_image;
         uniform sampler3D u_lut;
         uniform float u_intensity;
+        uniform vec3 u_adjustments;
         uniform float u_split;
         uniform int u_split_enabled;
         uniform int u_show_before;
@@ -79,6 +81,16 @@ class LutEngine {
             vec3 gradedColor = texture(u_lut, lutCoord).rgb;
 
             vec3 result = mix(baseColor.rgb, gradedColor, u_intensity);
+            if (any(notEqual(u_adjustments, vec3(0.0)))) {
+                // Convert to linear-light for exposure, then adjust warmth and contrast.
+                vec3 linearColor = mix(result / 12.92,
+                    pow((result + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), result));
+                linearColor *= exp2(u_adjustments.x);
+                linearColor *= exp2(vec3(u_adjustments.y * 0.55, 0.0, -u_adjustments.y * 0.55));
+                result = mix(linearColor * 12.92,
+                    1.055 * pow(linearColor, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), linearColor));
+                result = clamp((result - 0.5) * (1.0 + u_adjustments.z * 0.7) + 0.5, 0.0, 1.0);
+            }
 
             if (u_show_before == 1) {
                 fragColor = baseColor;
@@ -121,6 +133,7 @@ class LutEngine {
             u_image: gl.getUniformLocation(prog, 'u_image'),
             u_lut: gl.getUniformLocation(prog, 'u_lut'),
             u_intensity: gl.getUniformLocation(prog, 'u_intensity'),
+            u_adjustments: gl.getUniformLocation(prog, 'u_adjustments'),
             u_split: gl.getUniformLocation(prog, 'u_split'),
             u_split_enabled: gl.getUniformLocation(prog, 'u_split_enabled'),
             u_show_before: gl.getUniformLocation(prog, 'u_show_before')
@@ -214,6 +227,7 @@ class LutEngine {
             if (!res.ok) throw new Error(`HTTP ${res.status}: ${lutPath}`);
             const buf = await res.arrayBuffer();
             const u8 = new Uint8Array(buf);
+            if (u8.length !== 33 ** 3 * 3) throw new Error("Invalid LUT size");
             const tex = this._upload3DTexture(u8, 33);
             this.lutCache.set(lutPath, tex);
             return tex;
@@ -286,6 +300,7 @@ class LutEngine {
         gl.uniform1i(this.locations.u_lut, 1);
 
         gl.uniform1f(this.locations.u_intensity, options.intensity !== undefined ? options.intensity : this.intensity);
+        gl.uniform3fv(this.locations.u_adjustments, this.adjustments);
         gl.uniform1f(this.locations.u_split, options.split !== undefined ? options.split : this.splitPos);
         gl.uniform1i(this.locations.u_split_enabled, (options.splitEnabled !== undefined ? options.splitEnabled : this.splitEnabled) ? 1 : 0);
         gl.uniform1i(this.locations.u_show_before, options.showBefore ? 1 : 0);
@@ -341,6 +356,7 @@ class LutEngine {
         gl.uniform1i(this.locations.u_lut, 1);
 
         gl.uniform1f(this.locations.u_intensity, options.intensity !== undefined ? options.intensity : this.intensity);
+        gl.uniform3fv(this.locations.u_adjustments, this.adjustments);
         gl.uniform1f(this.locations.u_split, options.split !== undefined ? options.split : 0.5);
         gl.uniform1i(this.locations.u_split_enabled, options.splitEnabled ? 1 : 0);
         gl.uniform1i(this.locations.u_show_before, options.showBefore ? 1 : 0);
