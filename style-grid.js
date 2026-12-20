@@ -6,12 +6,12 @@
   const TEXTURES = 64;
   const ORIGINAL = { id: '', name: '原色 · 不套风格' };
   const norm = value => String(value || '').toLocaleLowerCase().normalize('NFKC');
-  window.createStyleGrid = function createStyleGrid({ cards, search, category, more, count, notice, presets, assetUrl, onPick, extraFor = () => ({}) }) {
+  window.createStyleGrid = function createStyleGrid({ cards, search, category, more, count, notice, presets, assetUrl, onPick }) {
     const catalogs = new Map();
     for (const p of presets) catalogs.set(p.cat, p.catLabel);
     category.replaceChildren(new Option('全部分类', ''), ...Array.from(catalogs, pair => new Option(pair[1], pair[0])));
     const options = [ORIGINAL, ...presets].map(p => ({ p, text: norm([p.name, p.originalName, p.catLabel, p.author].join(' ')) }));
-    let engine, source, config, photo;
+    let engine, source, photo, activeStyle = "";
     let revision = 0, photoRevision = 0, exposed = false, running = 0, pendingFrame = 0;
     let filtered = [], rendered = 0;
     let imageW = 1, imageH = 1;
@@ -136,8 +136,6 @@
         if (!exposed || !task.inView || task.revision !== revision) return;
         task.canvas.width = imageW;
         task.canvas.height = imageH;
-        engine.adjustments = [config.exposure, config.warmth / 50, config.contrast / 50];
-        engine.extraAdjustments = extraFor(config);
         if (!engine.renderTo2DCanvas(task.canvas, tex, { intensity: task.p.id ? 1 : 0 })) {
           throw new Error('Could not render preview');
         }
@@ -160,7 +158,7 @@
       btn.type = 'button';
       btn.className = 'grid-card';
       btn.dataset.styleId = p.id;
-      btn.setAttribute('aria-current', String(config.styleId === p.id));
+      btn.setAttribute('aria-current', String(activeStyle === p.id));
       btn.setAttribute('aria-label', p.name);
       btn.title = p.name;
       const picture = document.createElement('span');
@@ -205,8 +203,7 @@
       observeMore();
     }
 
-    function refilter(keepLoaded = false) {
-      const previousCount = keepLoaded === true ? rendered : 0;
+    function refilter() {
       clear();
       if (!source) {
         more.hidden = true;
@@ -222,20 +219,18 @@
         notice.hidden = false;
       }
       appendBatch();
-      while (rendered < Math.min(previousCount, filtered.length)) appendBatch();
     }
 
-    function setPhoto(id, image, settings) {
+    // The grid is a neutral reference: same original and a fixed full-strength LUT.
+    // Only the active style ID is shared with the editor, never edit parameters.
+    function setPhoto(id, image, styleId = '') {
       const changed = id !== photo || image !== source;
       if (changed) photoRevision++;
-      const rerender = changed || !config || ['exposure', 'warmth', 'contrast', ...Object.keys(extraFor(settings))].some(key => config[key] !== settings[key]);
       photo = id;
       source = image;
-      config = { ...settings };
-      if (rerender) refilter(!changed);
-      else {
-        for (const task of items.values()) task.btn.setAttribute('aria-current', String(config.styleId === task.p.id));
-      }
+      activeStyle = styleId;
+      if (changed) refilter();
+      else for (const task of items.values()) task.btn.setAttribute('aria-current', String(activeStyle === task.p.id));
     }
 
     function setVisible(visible) {

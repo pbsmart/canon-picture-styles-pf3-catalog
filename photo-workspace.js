@@ -40,7 +40,7 @@
   const gallery = window.createStyleGrid({
     cards: $('styleGrid'), search: $('gridSearch'), category: $('gridCategory'),
     more: $('gridMore'), count: $('gridCount'), notice: $('gridNotice'),
-    presets: Array.from(styles.values()), assetUrl: localAsset, onPick: pickGridStyle, extraFor
+    presets: Array.from(styles.values()), assetUrl: localAsset, onPick: pickGridStyle
   });
   const stylePicker = window.createStudioSelect($('styleSelect'), {
     searchable: true, label: '照片风格', searchText: '搜索风格，如 Portra',
@@ -61,7 +61,7 @@
     $('editMode').setAttribute('aria-pressed', String(mode === 'edit'));
     $('browsePane').hidden = mode !== 'browse';
     $('editorPane').hidden = mode !== 'edit';
-    gallery.setPhoto(current.id, preview, settings);
+    gallery.setPhoto(current.id, preview, settings.styleId);
     gallery.setVisible(mode === 'browse');
     if (mode === 'edit') {
       render();
@@ -339,7 +339,7 @@
     ++styleRevision;
     current = source = preview = null;
     gallery.setVisible(false);
-    gallery.setPhoto(null, null, defaults);
+    gallery.setPhoto(null, null);
     mode = 'browse';
     browseScroll = 0;
     lastGridStyle = undefined;
@@ -391,7 +391,7 @@
       $('editMode').setAttribute('aria-pressed', String(mode === 'edit'));
       $('browsePane').hidden = mode !== 'browse';
       $('editorPane').hidden = mode !== 'edit';
-      gallery.setPhoto(record.id, preview, settings);
+      gallery.setPhoto(record.id, preview, settings.styleId);
       gallery.setVisible(mode === 'browse');
       void selectStyle();
       try {
