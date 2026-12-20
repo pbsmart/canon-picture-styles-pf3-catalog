@@ -3,8 +3,19 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const mobile = matchMedia('(max-width: 720px), (pointer: coarse)').matches;
-  const defaults = { styleId: '', strength: 100, contrast: 0, exposure: 0, warmth: 0, split: 50, compare: false };
-  const controls = ['strength', 'exposure', 'warmth', 'contrast', 'split'];
+  const panels = {
+    light: ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'],
+    color: ['warmth', 'tint', 'vibrance', 'saturation'],
+    effects: ['clarity', 'dehaze', 'vignette', 'grain'],
+    detail: ['sharpness']
+  };
+  const baseControls = ['exposure', 'warmth', 'contrast'];
+  const extraKeys = Object.values(panels).flat().filter(key => !baseControls.includes(key));
+  const unsigned = new Set(['grain', 'sharpness']);
+  const defaults = { styleId: '', strength: 100, contrast: 0, exposure: 0, warmth: 0, split: 50, compare: false,
+    ...Object.fromEntries(extraKeys.map(key => [key, 0])) };
+  const controls = ['strength', ...Object.values(panels).flat(), 'split'];
+  const extraFor = settings => Object.fromEntries(extraKeys.map(key => [key, settings[key] / 100]));
   const groups = new Map();
   const styles = new Map();
   for (const item of window.CANON_PRESETS || []) {
@@ -28,7 +39,7 @@
   const gallery = window.createStyleGrid({
     cards: $('styleGrid'), search: $('gridSearch'), category: $('gridCategory'),
     more: $('gridMore'), count: $('gridCount'), notice: $('gridNotice'),
-    presets: Array.from(styles.values()), assetUrl: localAsset, onPick: pickGridStyle
+    presets: Array.from(styles.values()), assetUrl: localAsset, onPick: pickGridStyle, extraFor
   });
   const stylePicker = window.createStudioSelect($('styleSelect'), {
     searchable: true, label: '照片风格', searchText: '搜索风格，如 Portra',
@@ -99,7 +110,8 @@
       warmth: limited(saved.warmth, 0, -50, 50),
       contrast: limited(saved.contrast, 0, -50, 50),
       split: limited(saved.split, 50, 0, 100),
-      compare: saved.compare === true
+      compare: saved.compare === true,
+      ...Object.fromEntries(extraKeys.map(key => [key, limited(saved[key], 0, unsigned.has(key) ? 0 : -100, 100)]))
     };
   }
 
@@ -269,6 +281,7 @@
     glEngine.splitEnabled = settings.compare;
     glEngine.splitPos = settings.split / 100;
     glEngine.adjustments = [settings.exposure, settings.warmth / 50, settings.contrast / 50];
+    glEngine.extraAdjustments = extraFor(settings);
     glEngine.render();
   }
 
@@ -519,6 +532,34 @@
   $('split').addEventListener('change', flushSettings);
   $('compareToggle').addEventListener('click', () => {
     settings.compare = !settings.compare;
+    renderControls();
+    render();
+    flushSettings();
+  });
+  const editTabs = Array.from(document.querySelectorAll('[data-edit-tab]'));
+  function showEditPanel(tab, focus = false) {
+    for (const button of editTabs) {
+      const active = tab === button;
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+      $(button.getAttribute('aria-controls')).hidden = !active;
+    }
+    if (focus) tab.focus();
+  }
+  for (const [index, tab] of editTabs.entries()) {
+    tab.addEventListener('click', () => showEditPanel(tab));
+    tab.addEventListener('keydown', event => {
+      const next = { ArrowLeft: (index + editTabs.length - 1) % editTabs.length,
+        ArrowRight: (index + 1) % editTabs.length, Home: 0, End: editTabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      showEditPanel(editTabs[next], true);
+    });
+  }
+  for (const button of document.querySelectorAll('[data-reset-group]')) button.addEventListener('click', () => {
+    if (!current || opening || exporting) return;
+    for (const key of panels[button.dataset.resetGroup]) settings[key] = defaults[key];
+    clearDownload();
     renderControls();
     render();
     flushSettings();

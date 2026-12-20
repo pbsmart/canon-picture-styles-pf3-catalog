@@ -6,7 +6,7 @@
   const TEXTURES = 64;
   const ORIGINAL = { id: '', name: '原色 · 不套风格' };
   const norm = value => String(value || '').toLocaleLowerCase().normalize('NFKC');
-  window.createStyleGrid = function createStyleGrid({ cards, search, category, more, count, notice, presets, assetUrl, onPick }) {
+  window.createStyleGrid = function createStyleGrid({ cards, search, category, more, count, notice, presets, assetUrl, onPick, extraFor = () => ({}) }) {
     const catalogs = new Map();
     for (const p of presets) catalogs.set(p.cat, p.catLabel);
     category.replaceChildren(new Option('全部分类', ''), ...Array.from(catalogs, pair => new Option(pair[1], pair[0])));
@@ -137,6 +137,7 @@
         task.canvas.width = imageW;
         task.canvas.height = imageH;
         engine.adjustments = [config.exposure, config.warmth / 50, config.contrast / 50];
+        engine.extraAdjustments = extraFor(config);
         if (!engine.renderTo2DCanvas(task.canvas, tex, { intensity: task.p.id ? 1 : 0 })) {
           throw new Error('Could not render preview');
         }
@@ -227,7 +228,7 @@
     function setPhoto(id, image, settings) {
       const changed = id !== photo || image !== source;
       if (changed) photoRevision++;
-      const rerender = changed || !config || ['exposure', 'warmth', 'contrast'].some(key => config[key] !== settings[key]);
+      const rerender = changed || !config || ['exposure', 'warmth', 'contrast', ...Object.keys(extraFor(settings))].some(key => config[key] !== settings[key]);
       photo = id;
       source = image;
       config = { ...settings };

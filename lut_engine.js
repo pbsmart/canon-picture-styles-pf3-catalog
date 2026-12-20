@@ -37,6 +37,7 @@ class LutEngine {
         this.locations = {};
         this.intensity = 1.0;
         this.adjustments = [0, 0, 0];
+        this.extraAdjustments = {};
         this.splitPos = 0.5;
         this.splitEnabled = false;
         this.currentImage = null;
@@ -65,6 +66,10 @@ class LutEngine {
         uniform sampler3D u_lut;
         uniform float u_intensity;
         uniform vec3 u_adjustments;
+        uniform vec4 u_tone; // highlights, shadows, whites, blacks
+        uniform vec3 u_color; // tint, saturation, vibrance
+        uniform vec4 u_effects; // dehaze, vignette, grain, clarity
+        uniform float u_sharpness;
         uniform float u_split;
         uniform int u_split_enabled;
         uniform int u_show_before;
@@ -72,8 +77,90 @@ class LutEngine {
         in vec2 v_texCoord;
         out vec4 fragColor;
 
+        float luma(vec3 v) { return dot(v, vec3(0.2126, 0.7152, 0.0722)); }
+
+        // Move towards the proper display endpoint rather than clipping RGB channels.
+        vec3 shiftLuma(vec3 rgb, float y, float delta) {
+            float headroom = delta > 0.0 ? 1.0 - y : y;
+            return mix(rgb, delta > 0.0 ? vec3(1.0) : vec3(0.0),
+                min(1.0, abs(delta) / max(headroom, 0.001)));
+        }
+
+        float localDetail(float center, vec2 radius) {
+            float blur =
+                luma(texture(u_image, v_texCoord + vec2(radius.x, 0.0)).rgb) +
+                luma(texture(u_image, v_texCoord - vec2(radius.x, 0.0)).rgb) +
+                luma(texture(u_image, v_texCoord + vec2(0.0, radius.y)).rgb) +
+                luma(texture(u_image, v_texCoord - vec2(0.0, radius.y)).rgb);
+            return center - blur * 0.25;
+        }
+
+        float grainNoise(vec2 uv) {
+            // Scale the deterministic pattern by the shorter photo edge, not the viewport.
+            vec2 dimensions = vec2(textureSize(u_image, 0));
+            vec2 cell = floor(uv * (dimensions / min(dimensions.x, dimensions.y)) * 640.0);
+            vec3 q = fract(vec3(cell.xyx) * 0.1031);
+            q += dot(q, q.yzx + 33.33);
+            return fract((q.x + q.y) * q.z) - 0.5;
+        }
+
+        vec3 applyExtra(vec3 rgb, vec3 original) {
+            if (any(notEqual(u_tone, vec4(0.0)))) {
+                float y = luma(rgb);
+                float high = smoothstep(0.48, 0.88, y) * (1.0 - 0.48 * smoothstep(0.82, 1.0, y));
+                float shadow = (1.0 - smoothstep(0.10, 0.57, y)) * smoothstep(0.0, 0.14, y);
+                float white = smoothstep(0.72, 1.0, y);
+                float black = 1.0 - smoothstep(0.0, 0.28, y);
+                rgb = shiftLuma(rgb, y, dot(u_tone, vec4(high * 0.20, shadow * 0.19, white * 0.16, black * 0.12)));
+            }
+            if (any(notEqual(u_color, vec3(0.0)))) {
+                rgb = clamp(rgb * exp2(u_color.x * vec3(0.21, -0.33, 0.21)), 0.0, 1.0);
+                float chroma = max(max(rgb.r, rgb.g), rgb.b) - min(min(rgb.r, rgb.g), rgb.b);
+                float factor = max(0.0, (1.0 + u_color.y) * (1.0 + u_color.z * (1.0 - chroma) * 0.85));
+                rgb = clamp(mix(vec3(luma(rgb)), rgb, factor), 0.0, 1.0);
+            }
+            if (u_effects.x != 0.0) {
+                // Approximate a display-image veil correction, not scene depth recovery.
+                float y = luma(rgb);
+                rgb = shiftLuma(rgb, y, u_effects.x * (-0.12 + 0.16 * y) * (1.0 - 0.7 * y));
+                rgb = clamp(mix(vec3(luma(rgb)), rgb, 1.0 + 0.23 * u_effects.x), 0.0, 1.0);
+            }
+            if (u_effects.w != 0.0 || u_sharpness > 0.0) {
+                vec2 size = vec2(textureSize(u_image, 0));
+                vec2 px = 1.0 / size;
+                vec2 ratio = min(size.x, size.y) / size;
+                float y = luma(original);
+                float detail = 0.0;
+                if (u_effects.w != 0.0) {
+                    float midtones = 1.0 - abs(2.0 * y - 1.0);
+                    detail += clamp(localDetail(y, max(px, ratio * 0.007)), -0.18, 0.18) *
+                        u_effects.w * (0.25 + 0.65 * midtones);
+                }
+                if (u_sharpness > 0.0) {
+                    float edge = localDetail(y, max(px, ratio * 0.0012));
+                    detail += clamp(edge, -0.13, 0.13) * u_sharpness * smoothstep(0.006, 0.045, abs(edge));
+                }
+                rgb = shiftLuma(rgb, luma(rgb), detail);
+            }
+            if (u_effects.y != 0.0) {
+                // Negative darkens the corners; positive brightens the corners.
+                float edge = smoothstep(0.32, 1.0, length((v_texCoord - 0.5) * 1.41421356));
+                rgb = mix(rgb, u_effects.y > 0.0 ? vec3(1.0) : vec3(0.0), abs(u_effects.y) * edge * 0.66);
+            }
+            if (u_effects.z > 0.0) {
+                float y = luma(rgb);
+                float midtoneWeight = 0.32 + 0.68 * (1.0 - abs(2.0 * y - 1.0));
+                rgb += vec3(grainNoise(v_texCoord) * u_effects.z * midtoneWeight * 0.19);
+            }
+            return clamp(rgb, 0.0, 1.0);
+        }
+
         void main() {
             vec4 baseColor = texture(u_image, v_texCoord);
+            if (u_show_before == 1 || (u_split_enabled == 1 && v_texCoord.x < u_split)) {
+                fragColor = baseColor;
+                return;
+            }
 
             // Precise mapping to the center of the 33x33x33 volume cells
             float lutSize = 33.0;
@@ -92,25 +179,12 @@ class LutEngine {
                 result = clamp((result - 0.5) * (1.0 + u_adjustments.z * 0.7) + 0.5, 0.0, 1.0);
             }
 
-            if (u_show_before == 1) {
-                fragColor = baseColor;
-                return;
+            if (any(notEqual(u_tone, vec4(0.0))) || any(notEqual(u_color, vec3(0.0))) ||
+                any(notEqual(u_effects, vec4(0.0))) || u_sharpness > 0.0) {
+                result = applyExtra(result, baseColor.rgb);
             }
-
-            if (u_split_enabled == 1) {
-                if (v_texCoord.x < u_split) {
-                    fragColor = baseColor;
-                } else {
-                    // Ultra-thin white divider line at the split position
-                    if (abs(v_texCoord.x - u_split) < 0.002) {
-                        fragColor = vec4(1.0, 1.0, 1.0, 1.0);
-                    } else {
-                        fragColor = vec4(result, baseColor.a);
-                    }
-                }
-            } else {
-                fragColor = vec4(result, baseColor.a);
-            }
+            fragColor = u_split_enabled == 1 && abs(v_texCoord.x - u_split) < 0.002
+                ? vec4(1.0) : vec4(result, baseColor.a);
         }`;
 
         const vs = this._compileShader(gl.VERTEX_SHADER, vsSource);
@@ -134,10 +208,26 @@ class LutEngine {
             u_lut: gl.getUniformLocation(prog, 'u_lut'),
             u_intensity: gl.getUniformLocation(prog, 'u_intensity'),
             u_adjustments: gl.getUniformLocation(prog, 'u_adjustments'),
+            u_tone: gl.getUniformLocation(prog, 'u_tone'),
+            u_color: gl.getUniformLocation(prog, 'u_color'),
+            u_effects: gl.getUniformLocation(prog, 'u_effects'),
+            u_sharpness: gl.getUniformLocation(prog, 'u_sharpness'),
             u_split: gl.getUniformLocation(prog, 'u_split'),
             u_split_enabled: gl.getUniformLocation(prog, 'u_split_enabled'),
             u_show_before: gl.getUniformLocation(prog, 'u_show_before')
         };
+    }
+
+    _uploadAdjustments() {
+        const gl = this.gl, locations = this.locations;
+        const values = this.extraAdjustments || {};
+        const value = (name, min = -1) => Number.isFinite(values[name])
+            ? Math.max(min, Math.min(1, values[name])) : 0;
+        gl.uniform3fv(locations.u_adjustments, this.adjustments);
+        gl.uniform4f(locations.u_tone, value('highlights'), value('shadows'), value('whites'), value('blacks'));
+        gl.uniform3f(locations.u_color, value('tint'), value('saturation'), value('vibrance'));
+        gl.uniform4f(locations.u_effects, value('dehaze'), value('vignette'), value('grain', 0), value('clarity'));
+        gl.uniform1f(locations.u_sharpness, value('sharpness', 0));
     }
 
     _compileShader(type, source) {
@@ -300,7 +390,7 @@ class LutEngine {
         gl.uniform1i(this.locations.u_lut, 1);
 
         gl.uniform1f(this.locations.u_intensity, options.intensity !== undefined ? options.intensity : this.intensity);
-        gl.uniform3fv(this.locations.u_adjustments, this.adjustments);
+        this._uploadAdjustments();
         gl.uniform1f(this.locations.u_split, options.split !== undefined ? options.split : this.splitPos);
         gl.uniform1i(this.locations.u_split_enabled, (options.splitEnabled !== undefined ? options.splitEnabled : this.splitEnabled) ? 1 : 0);
         gl.uniform1i(this.locations.u_show_before, options.showBefore ? 1 : 0);
@@ -356,7 +446,7 @@ class LutEngine {
         gl.uniform1i(this.locations.u_lut, 1);
 
         gl.uniform1f(this.locations.u_intensity, options.intensity !== undefined ? options.intensity : this.intensity);
-        gl.uniform3fv(this.locations.u_adjustments, this.adjustments);
+        this._uploadAdjustments();
         gl.uniform1f(this.locations.u_split, options.split !== undefined ? options.split : 0.5);
         gl.uniform1i(this.locations.u_split_enabled, options.splitEnabled ? 1 : 0);
         gl.uniform1i(this.locations.u_show_before, options.showBefore ? 1 : 0);

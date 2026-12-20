@@ -7,14 +7,14 @@
   <meta name="description" content="为佳能 EOS 照片调色。照片与编辑记录仅保存在此浏览器。">
   <title>EOS 照片调色台</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="photo-workspace.css?v=studio-1">
-  <script defer src="lut_engine.js?v=workspace-1"></script>
+  <link rel="stylesheet" href="photo-workspace.css?v=edit-1">
+  <script defer src="lut_engine.js?v=edit-1"></script>
   <script defer src="presets_data.js"></script>
   <script defer src="catalog-zh.js"></script>
   <script defer src="photo-library.js?v=1"></script>
-  <script defer src="style-grid.js?v=1"></script>
+  <script defer src="style-grid.js?v=edit-1"></script>
   <script defer src="studio-controls.js?v=1"></script>
-  <script defer src="photo-workspace.js?v=studio-1"></script>
+  <script defer src="photo-workspace.js?v=edit-1"></script>
 </head>
 <body>
   <header class="mast">
@@ -69,15 +69,59 @@
         <p id="styleNote" class="fine style-note"></p>
         <a id="cameraStyle" class="text-link" hidden download>下载相机风格文件</a>
         <div class="sliders">
+          <div class="strength-row">
+            <label for="strength">风格强度 <output for="strength" id="strengthValue">100%</output></label>
+            <input id="strength" type="range" min="0" max="100" step="1" value="100">
+          </div>
           <p class="eyebrow">02 / ADJUST</p>
-          <label for="strength">风格强度 <output for="strength" id="strengthValue">100%</output></label>
-          <input id="strength" type="range" min="0" max="100" value="100">
-          <label for="exposure">曝光 <output for="exposure" id="exposureValue">0</output></label>
-          <input id="exposure" type="range" min="-2" max="2" step="0.1" value="0">
-          <label for="warmth">冷暖 <output for="warmth" id="warmthValue">0</output></label>
-          <input id="warmth" type="range" min="-50" max="50" value="0">
-          <label for="contrast">对比度 <output for="contrast" id="contrastValue">0</output></label>
-          <input id="contrast" type="range" min="-50" max="50" value="0">
+          <div class="edit-tabs" role="tablist" aria-label="调色工具">
+            <button type="button" role="tab" id="tab-light" data-edit-tab="light" aria-controls="panel-light" aria-selected="true" tabindex="0">光线</button>
+            <button type="button" role="tab" id="tab-color" data-edit-tab="color" aria-controls="panel-color" aria-selected="false" tabindex="-1">色彩</button>
+            <button type="button" role="tab" id="tab-effects" data-edit-tab="effects" aria-controls="panel-effects" aria-selected="false" tabindex="-1">效果</button>
+            <button type="button" role="tab" id="tab-detail" data-edit-tab="detail" aria-controls="panel-detail" aria-selected="false" tabindex="-1">细节</button>
+          </div>
+          <section id="panel-light" class="edit-panel" role="tabpanel" aria-labelledby="tab-light">
+            <div class="edit-panel-head"><p class="fine">分别控制明暗区域和黑白端点。</p><button type="button" class="quiet" data-reset-group="light">重置本组</button></div>
+            <label for="exposure">曝光 <output for="exposure" id="exposureValue">0</output></label>
+            <input id="exposure" type="range" min="-2" max="2" step="0.1" value="0">
+            <label for="contrast">对比度 <output for="contrast" id="contrastValue">0</output></label>
+            <input id="contrast" type="range" min="-50" max="50" step="1" value="0">
+            <label for="highlights">高光 <output for="highlights" id="highlightsValue">0</output></label>
+            <input id="highlights" type="range" min="-100" max="100" step="1" value="0">
+            <label for="shadows">阴影 <output for="shadows" id="shadowsValue">0</output></label>
+            <input id="shadows" type="range" min="-100" max="100" step="1" value="0">
+            <label for="whites">白色色阶 <output for="whites" id="whitesValue">0</output></label>
+            <input id="whites" type="range" min="-100" max="100" step="1" value="0">
+            <label for="blacks">黑色色阶 <output for="blacks" id="blacksValue">0</output></label>
+            <input id="blacks" type="range" min="-100" max="100" step="1" value="0">
+          </section>
+          <section id="panel-color" class="edit-panel" role="tabpanel" aria-labelledby="tab-color" hidden>
+            <div class="edit-panel-head"><p class="fine">微调冷暖与偏色。自然饱和度优先提升较淡的颜色。</p><button type="button" class="quiet" data-reset-group="color">重置本组</button></div>
+            <label for="warmth">冷暖 <output for="warmth" id="warmthValue">0</output></label>
+            <input id="warmth" type="range" min="-50" max="50" step="1" value="0">
+            <label for="tint">色调偏移（绿 ↔ 洋红） <output for="tint" id="tintValue">0</output></label>
+            <input id="tint" type="range" min="-100" max="100" step="1" value="0">
+            <label for="vibrance">自然饱和度 <output for="vibrance" id="vibranceValue">0</output></label>
+            <input id="vibrance" type="range" min="-100" max="100" step="1" value="0">
+            <label for="saturation">饱和度 <output for="saturation" id="saturationValue">0</output></label>
+            <input id="saturation" type="range" min="-100" max="100" step="1" value="0">
+          </section>
+          <section id="panel-effects" class="edit-panel" role="tabpanel" aria-labelledby="tab-effects" hidden>
+            <div class="edit-panel-head"><p class="fine">调整局部反差、雾感、边角亮度与颗粒。</p><button type="button" class="quiet" data-reset-group="effects">重置本组</button></div>
+            <label for="clarity">清晰度 <output for="clarity" id="clarityValue">0</output></label>
+            <input id="clarity" type="range" min="-100" max="100" step="1" value="0">
+            <label for="dehaze">去雾 <output for="dehaze" id="dehazeValue">0</output></label>
+            <input id="dehaze" type="range" min="-100" max="100" step="1" value="0">
+            <label for="vignette">暗角（正值提亮） <output for="vignette" id="vignetteValue">0</output></label>
+            <input id="vignette" type="range" min="-100" max="100" step="1" value="0">
+            <label for="grain">颗粒 <output for="grain" id="grainValue">0</output></label>
+            <input id="grain" type="range" min="0" max="100" step="1" value="0">
+          </section>
+          <section id="panel-detail" class="edit-panel" role="tabpanel" aria-labelledby="tab-detail" hidden>
+            <div class="edit-panel-head"><p class="fine">锐化会增强边缘，也可能放大噪点。</p><button type="button" class="quiet" data-reset-group="detail">重置本组</button></div>
+            <label for="sharpness">锐化 <output for="sharpness" id="sharpnessValue">0</output></label>
+            <input id="sharpness" type="range" min="0" max="100" step="1" value="0">
+          </section>
           <button type="button" id="resetAdjustments">恢复原图设置</button>
         </div>
         <div class="output">
